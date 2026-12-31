@@ -69,6 +69,8 @@ body[data-look=dark] .inside-dark{opacity:1}
 .wide .hardware{--w:.54%}
 .hardware i{position:absolute;display:block;right:calc(-.78 * var(--w));width:var(--w);height:15.7%;border-radius:0 80% 80% 0 / 0 5% 5% 0;background:var(--key);box-shadow:0 0 0 .4px #0007}
 .hardware i:first-child{top:29.4%}.hardware i:nth-child(2){top:67.6%}
+/* Camera Control sits flush with the portrait cover's edge. */
+#duo-preview:not([data-rotated="true"]) .shell > .hardware i:nth-child(2){display:none}
 .hardware i:nth-child(n+3){top:-.58%;height:.8%;width:11.5%;left:46.5%;border-radius:8% 8% 0 0 / 85% 85% 0 0;background:linear-gradient(#686763,#fff,#a8a6a2,#454445)}
 .hardware i:nth-child(4){left:62.4%}
 .wide .hardware i:nth-child(n+3){left:73%;width:5.8%}.wide .hardware i:nth-child(4){left:81%}
