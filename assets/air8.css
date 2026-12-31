@@ -1,0 +1,30 @@
+/* Air screen 1260 × 2736, with a 30-unit bezel and rim. */
+#phone-preview,figure .device.phone{aspect-ratio:1320/2796}
+#phone-preview .device.phone,figure .device.phone{
+  display:block;position:relative;padding:0;border:0;height:auto;
+  border-radius:17.2% / 8.12%;isolation:isolate;
+  background:linear-gradient(115deg,#514f4c,#faf9f2 10%,#aaa8a1 24%,#fffef9 41%,#797873 64%,#e0dfd9 82%,#64635f);
+  box-shadow:0 0 0 .65px #55534e, inset 0 0 0 .65px #fff9,0 16px 30px -9px #0e2e2245,0 3px 6px #0002
+}
+#phone-preview .device.phone{position:absolute;height:100%}
+.device.phone:before{content:"";position:absolute;inset:.52% 1.1%;border-radius:16.7% / 7.8%;background:#090909}
+#phone-preview .display,figure .device.phone img{
+  position:absolute;display:block;inset:1.073% 2.273%;width:95.454%;height:97.854%;border-radius:15.63% / 7.2%;overflow:hidden
+}
+#phone-preview .phone:after,figure .device.phone:after{
+  top:2.26%;width:28.2%;height:3.98%;left:35.9%;pointer-events:none;
+  background:radial-gradient(circle at 85% 50%,#263147 0,#10111a 6%,#030303 8%,#000 10%)
+}
+.phone .keys,.phone .keys:before,.phone .keys:after,.phone .power{
+  position:absolute;display:block;content:"";border-radius:2px;
+  background:linear-gradient(90deg,#676561,#f7f6f0 45%,#83827d);
+  width:1.32%;left:-1.22%;height:7.3%;top:23%;pointer-events:none
+}
+.phone .keys:before,.phone .keys:after{width:100%;left:0;top:122%;height:100%}
+.phone .keys:before{top:-111%;height:54%}
+.phone .power{left:99.92%;top:29%;height:11%}
+#phone-preview img[data-direction=landscape]{width:217.14286%;height:46.05263%}
+#ipad-preview{aspect-ratio:1730/2450;width:min(67cqh,91cqw)}
+#ipad-preview.turned{aspect-ratio:2450/1730;width:min(131cqh,94cqw)}
+#ipad-preview img{inset:1.837% 2.601%;width:94.798%;height:96.326%}
+#ipad-preview.turned img{inset:2.601% 1.837%;height:94.798%;width:96.326%}
