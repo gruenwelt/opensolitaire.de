@@ -1,6 +1,15 @@
 (() => {
   const selector = document.querySelector('#locale');
-  selector.onchange = () => location.assign(selector.value);
+  const locales = ['en', 'de', 'es', 'fr', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans',
+    'nl', 'sv', 'da', 'nb', 'id', 'ms', 'vi', 'uk', 'ru', 'ar'];
+  const pages = ['privacy.html', 'support.html'];
+  const page = pages.find(name => location.pathname.endsWith('/' + name)) || '';
+  const destinations = locales.map(code =>
+    'https://opensolitaire.de/' + (code === 'en' ? '' : code + '/') + page);
+  selector.onchange = () => {
+    const destination = destinations.find(url => url === selector.value);
+    if (destination) location.assign(destination);
+  };
   const section = document.querySelector('#languages');
   if (!section) return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
