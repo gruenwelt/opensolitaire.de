@@ -51,16 +51,22 @@ select{max-width:54%;border:0;border-radius:9px;background:var(--soft);color:inh
 option{background:Canvas;color:CanvasText}
 .pips{font:700 29px Georgia,serif;letter-spacing:5px;margin-bottom:12px}
 .pips span{color:#f33f4a}
-#game{margin:auto;position:relative;width:min(100%,111dvh,1020px)}
-/* Handedness sets the physical side independently of the page language. */
-#tools{direction:ltr;container-type:inline-size;flex-direction:row-reverse;gap:6px;margin:2px var(--board-inset,0px) 18px}
-#tools button span{unicode-bidi:plaintext;white-space:nowrap}
-#tools button{background:#ffffff20;padding-inline:14px;min-width:44px}
-#clock{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.38rem;margin-inline-end:auto;direction:ltr}
-#game.left #tools{flex-direction:row}
-.left #clock{margin-inline:auto 0}
+/* The controls follow the stock, independently of the page language. */
+#game{
+  --controls:clamp(170px,14vw,194px);
+  --gutter:clamp(18px,2.1vw,34px);
+  --table:min(111dvh,1020px);
+  width:min(100%,calc(var(--table) + var(--controls) + var(--gutter)));
+  margin:auto;position:relative;display:flex;direction:ltr;align-items:flex-start;
+  flex-direction:row-reverse;gap:var(--gutter)
+}
+#game.left{flex-direction:row}
+#tools{flex:0 0 var(--controls);min-width:0;flex-direction:column;gap:clamp(8px,1.35dvh,14px)}
+#clock{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.55rem;direction:ltr;margin-bottom:12px}
+#tools button{background:#ffffff20;width:100%;min-height:48px;padding-inline:10px}
+#tools button span{unicode-bidi:plaintext}
 #board,.ghost{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;direction:ltr;--back:linear-gradient(135deg,#5856df,#007aff)}
-#board{width:100%;margin:auto}
+#board{flex:1;min-width:0}
 .pile,.card,.slot{position:absolute;width:var(--w);height:var(--h);border-radius:var(--corner)}
 .card,.slot{padding:0;min-height:0;border:0;font:700 calc(.26 * var(--w))/1 ui-rounded,-apple-system,BlinkMacSystemFont,Arial,sans-serif;overflow:hidden}
 .card:hover:enabled{filter:none}
@@ -80,10 +86,19 @@ option{background:Canvas;color:CanvasText}
 #message{position:fixed;bottom:6%;left:50%;transform:translateX(-50%);background:var(--panel);color:var(--text);border-radius:25px;padding:12px 22px;pointer-events:none}
 #message:empty{display:none}
 @media(max-width:850px){
-  #tools button span{display:none}
-  #tools button{padding:0;min-height:44px}
   .panel{padding:20px}
-  #tools{margin-bottom:12px}
+}
+@media(max-width:999px), (max-height:650px){
+  #game{--controls:clamp(46px,7vw,58px);--gutter:clamp(8px,1.8vw,16px)}
+  #tools button span{display:none}
+  #tools button{padding:0;min-height:var(--controls)}
+  #clock{font-size:clamp(.95rem,2.4vw,1.15rem);margin-bottom:6px}
+}
+@media(max-height:400px){
+  #game{--controls:46px}
+  #tools{gap:2px}
+  #tools button{min-height:42px}
+  #clock{margin-bottom:4px;font-size:1rem}
 }
 @media(max-width:720px) and (orientation:portrait), (max-aspect-ratio:4/5){
   #start{flex-direction:column;gap:12px;padding-bottom:24px}
@@ -97,10 +112,6 @@ option{background:Canvas;color:CanvasText}
   #help{max-width:43%;text-align:end;font-size:.8rem}
   .panel{padding:18px}
   #start .panel{max-width:94%}
-  #tools{gap:2px}
-  #clock{font-size:1.12rem}
-  #tools button{background:transparent}
-  #tools button:active{background:#ffffff25}
 }
 @media(orientation:landscape) and (max-height:650px){
   header{height:38px;font-size:.8rem}
@@ -111,30 +122,11 @@ option{background:Canvas;color:CanvasText}
   .pair{margin-top:10px}
   .pair button,.primary{min-height:44px}
   h1{margin-bottom:14px;font-size:1.9rem}
-  #game{width:min(100%,180dvh);display:flex;direction:ltr;flex-direction:row-reverse;gap:12px}
-  #tools{container-type:normal;flex-direction:column;justify-content:flex-start;margin:0;gap:2px}
-  #game.left{flex-direction:row}
-  #game.left #tools{flex-direction:column}
-  #tools button{min-height:42px;width:46px;padding:0}
-  #tools button span{display:none}
-  #clock,.left #clock{order:-1;margin:0 0 4px;font-size:1rem}
-  #board{margin:0 auto}
+  #game{--table:165dvh}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 div.card.back{display:grid;place-items:center}
-@media(min-width:851px) and (max-width:1120px){
-  #tools button{padding-inline:10px;font-size:.9rem}
-}
 @media(max-height:700px) and (orientation:portrait){
   #start{padding-bottom:10px;gap:6px}
   #art{width:min(70vw,39dvh)}
-}
-
-@container (max-width:760px){
-  #tools button span{display:none}
-  #tools button{padding-inline:0;min-height:44px}
-}
-@container (max-width:310px){
-  #tools button{min-width:0;width:15%;padding-inline:0}
-  #clock{font-size:1rem}
 }

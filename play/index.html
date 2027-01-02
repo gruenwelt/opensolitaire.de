@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0d5933">
 <title>Play Open Solitaire</title>
 <link rel="icon" href="../assets/icon-32.png">
-<link rel="stylesheet" href="play.css?v=2">
-<script type="module" src="play.js?v=2"></script>
+<link rel="stylesheet" href="play.css?v=3">
+<script type="module" src="play.js?v=3"></script>
 </head>
 <body>
 <header><a id="home" href="../"><img src="../assets/icon.webp" width="32" height="32" alt="">Open Solitaire</a><a id="help" href="../support.html">Help and support</a></header>
@@ -25,12 +25,12 @@
 </section>
 <section id="game" hidden>
   <div id="tools">
+    <time id="clock">0:00</time>
     <button data-action="new" data-icon="new" data-label="New"></button>
     <button data-action="undo" data-icon="undo" data-label="Undo"></button>
     <button data-action="hint" data-icon="hint" data-label="Hint"></button>
     <button data-action="stats" data-icon="stats" data-label="Stats"></button>
     <button data-action="settings" data-icon="settings" data-label="Settings"></button>
-    <time id="clock">0:00</time>
   </div>
   <div id="board" dir="ltr"></div>
   <output id="message" aria-live="polite"></output>

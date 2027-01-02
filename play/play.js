@@ -199,13 +199,13 @@ function render() {
   const available = Math.max(200,window.innerHeight - boardTop - 14)
   const gap = Math.max(3,Math.floor(w*.009))
   const depth = Math.max(...game.hidden.map((n,i)=>n*.12+Math.max(0,game.piles[i].length-n-1)*.36))
-  width = Math.min((w-6*gap)/7,Math.max(Math.min(34,w/7),(available-12)/(2.82+depth)))
+  // Fit both card rows, the gap between them and the deepest fan.
+  const fitHeight = Math.min((available-10)/(2.82+depth), available/(2.96+depth))
+  width = Math.min((w-6*gap)/7, Math.max(34,fitHeight))
   height = width*1.41
   fan = width*.36
   hiddenFan = width*.12
   const offset = (w-7*width-6*gap)/2
-  // Match the controls to the outer cards even when a deep run narrows the deal.
-  $('#game').style.setProperty('--board-inset', Math.max(0,offset)+'px')
   const row = height + Math.max(10,width*.14)
   board.style.setProperty('--w',width+'px')
   board.style.setProperty('--h',height+'px')
