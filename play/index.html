@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d5933">
+<title>Play Open Solitaire</title>
+<link rel="icon" href="../assets/icon-32.png">
+<link rel="stylesheet" href="play.css">
+<script type="module" src="play.js"></script>
+</head>
+<body>
+<header><a id="home" href="../"><img src="../assets/icon-180.png" width="32" height="32" alt="">Open Solitaire</a><a id="help" href="../support.html">Help and support</a></header>
+<main>
+<section id="start" hidden>
+  <img id="art" alt="" draggable="false">
+  <div class="panel">
+    <h1>Open Solitaire</h1>
+    <button class="primary" data-action="deal" data-icon="play" data-label="New game"></button>
+    <div class="pair">
+      <button data-action="stats" data-icon="stats" data-label="Stats"></button>
+      <button data-action="settings" data-icon="settings" data-label="Settings"></button>
+    </div>
+  </div>
+</section>
+<section id="game" hidden>
+  <div id="tools">
+    <time id="clock">0:00</time>
+    <button data-action="new" data-icon="new" data-label="New"></button>
+    <button data-action="undo" data-icon="undo" data-label="Undo"></button>
+    <button data-action="hint" data-icon="hint" data-label="Hint"></button>
+    <button data-action="stats" data-icon="stats" data-label="Stats"></button>
+    <button data-action="settings" data-icon="settings" data-label="Settings"></button>
+  </div>
+  <div id="board" dir="ltr"></div>
+  <output id="message" aria-live="polite"></output>
+</section>
+<noscript>Enable JavaScript to play Open Solitaire.</noscript>
+</main>
+<dialog class="panel" aria-labelledby="heading"></dialog>
+</body></html>

@@ -1,0 +1,381 @@
+import {deal, stock, waste, shuffle, tap, move, won, rank, suit, red, hint, finishPlan} from './klondike.js'
+import strings from './strings.js'
+
+const $ = selector => document.querySelector(selector)
+const board = $('#board'), dialog = $('dialog'), clock = $('#clock')
+const requested = new URLSearchParams(location.search).get('lang')
+const lang = Object.hasOwn(strings, requested) ? requested : 'en'
+const t = key => strings[lang][key] || key
+const local = lang === 'en' ? '../' : '../' + lang + '/'
+document.documentElement.lang = lang
+document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'
+document.title = 'Open Solitaire · ' + t('Play online')
+$('#home').href = local
+$('#help').href = local + 'support.html'
+$('#help').textContent = t('Help and support')
+clock.setAttribute('aria-label', t('Elapsed time'))
+
+const icons = {
+  play:'M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z',
+  stats:'M3 11h4v10H3z M10 3h4v18h-4z M17 7h4v14h-4z',
+  settings:'M10 2h4l.6 2.7 2 .9 2.4-1.3 2.7 3-1.4 2.2.6 2.1 2.1 1-.7 3.7-2.7.2-1.4 1.8.4 2.5-3.6 1.6-1.6-2h-2.8l-1.6 2-3.6-1.6.4-2.5-1.4-1.8-2.7-.2L1 12.6l2.1-1 .6-2.1-1.4-2.2 2.7-3 2.4 1.3 2-.9Z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
+  new:'M12 5v14M5 12h14',
+  undo:'M9 4 3 10l6 6M4 10h10a7 7 0 0 1 7 7v2',
+  hint:'M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9Z M10 21h4'
+}
+for (const el of document.querySelectorAll('[data-icon]')) {
+  const {icon,label} = el.dataset
+  el.title = t(label)
+  el.setAttribute('aria-label', t(label))
+  el.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="'+(icon==='play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[icon]+'"/></svg><span></span>'
+  el.lastChild.textContent = t(label)
+}
+
+// No network storage, accounts, or cookies. Private browsing may disable storage.
+function read(key, fallback) {
+  try { return JSON.parse(localStorage.getItem('os.'+key)) ?? fallback } catch { return fallback }
+}
+function write(key, value) {
+  try { localStorage.setItem('os.'+key, JSON.stringify(value)) } catch {}
+}
+const art = ['AceRegatta','CanopyClub','CloudNine','DiamondDive','HeartToHeart','JackOfClubs','KingOfHearts','LuckyPaws','MidnightPeak','Moonlight','NightOwl','PaperFlight','QueenOfDiamonds','QuietHand','ReefShuffle','RoyalFlush','RoyalWings','SecretGarden','TurtleIsland','WildCard']
+const deck = read('art', {})
+if (!Array.isArray(deck.left) || !deck.left.length) {
+  do { deck.left = shuffle(art) } while (deck.left.at(-1) === deck.last)
+}
+deck.last = deck.left.pop()
+write('art', deck)
+$('#art').src = 'art/' + (art.includes(deck.last) ? deck.last : art[0]) + '.webp'
+
+const backs = {
+  Classic:['#5856df','#007aff','♠'], Ocean:['#0d8c9e','#04396b','♦'],
+  Crimson:['#c72938','#610a1f','♥'], Forest:['#24854d','#053821','♣'],
+  Royal:['#7a3dbc','#33126b','♛'], Midnight:['#334057','#0d1221','☾'],
+  Lattice:['#0d6b6b','#053040','♣'], Pinstripe:['#1f2e66','#0a0f2e','♠']
+}
+const prefs = read('prefs', {dark:false,left:false,winnable:false,back:'Classic'})
+const records = read('stats', [])
+let game, past = [], auto = [], drag, hintTimer, elapsed = 0, since = null
+const elapsedMs = () => elapsed + (since === null ? 0 : performance.now() - since)
+const format = seconds => Math.floor(seconds/60) + ':' + String(seconds%60).padStart(2,'0')
+function updateTime() { clock.textContent = format(Math.floor(elapsedMs()/1000)) }
+function pause() { elapsed = elapsedMs(); since = null }
+function resume() {
+  if (since === null && game && !won(game) && !document.hidden && !dialog.open) since = performance.now()
+}
+function save() {
+  if (game) write('game', won(game) ? null : {game, past:past.slice(-100), elapsed:elapsedMs()})
+}
+function applyTheme() {
+  document.documentElement.classList.toggle('dark',prefs.dark)
+  $('#game').classList.toggle('left',prefs.left)
+  const [a,b] = backs[prefs.back] || backs.Classic
+  const stripe = 'repeating-linear-gradient(90deg, #fff2 0 1px, transparent 1px 7px),'
+  const lattice = stripe.replace('90deg','45deg')+stripe.replace('90deg','-45deg')
+  const pattern = prefs.back === 'Pinstripe' ? stripe : prefs.back === 'Lattice' ? lattice : ''
+  board.style.setProperty('--back',pattern+'linear-gradient(135deg,'+a+','+b+')')
+  $('meta[name=theme-color]').content = prefs.dark ? '#122921' : '#0d5933'
+  if (game) render()
+}
+function record(success) {
+  records.push({won:success, seconds:Math.floor(elapsedMs()/1000), moves:game.moves, date:Date.now()})
+  write('stats', records)
+}
+function start(saved) {
+  if (!game && !saved) {
+    const previous = read('game', null)
+    if (previous?.game?.moves) {
+      records.push({won:false, seconds:Math.floor(previous.elapsed/1000), moves:previous.game.moves, date:Date.now()})
+      write('stats', records)
+    }
+  }
+  if (game && game.moves && !won(game)) record(false)
+  game = saved?.game ?? deal(prefs.winnable)
+  past = saved?.past ?? []
+  auto = []
+  elapsed = saved?.elapsed ?? 0
+  since = null
+  $('#start').hidden = true
+  $('#game').hidden = false
+  resume()
+  render()
+  save()
+}
+function button(label, action, style='') {
+  return '<button class="'+style+'" data-action="'+action+'">'+t(label)+'</button>'
+}
+function show(title, html) {
+  pause()
+  dialog.innerHTML = '<h2 id="heading">'+t(title)+'</h2>'+html
+  if (!dialog.open) dialog.showModal()
+  dialog.scrollTop = 0
+}
+function stats() {
+  const wins = records.filter(r=>r.won)
+  let streak = 0, best = 0
+  for (const r of records) { streak = r.won ? streak+1 : 0; best = Math.max(best,streak) }
+  const today = new Date().toDateString()
+  const fastest = games => games.length ? format(games.reduce((n,r)=>Math.min(n,r.seconds),Infinity)) : '—'
+  const rows = [
+    ['Played',records.length],['Won',wins.length],
+    ['Win rate',records.length ? Math.floor(100*wins.length/records.length)+'%' : '—'],
+    ['Current streak',streak],['Best streak',best],
+    ["Today's best",fastest(wins.filter(r=>new Date(r.date).toDateString()===today))],
+    ['Lifetime best',fastest(wins)],['Steps',wins.length ? wins.reduce((n,r)=>Math.min(n,r.moves),Infinity) : '—']
+  ]
+  show('Stats',rows.map(([k,v])=>'<div class="setting">'+t(k)+'<b>'+v+'</b></div>').join('')+
+    (records.length ? button('Clear history','clear','danger') : '')+button('Done','close','primary'))
+}
+function settings() {
+  const controls = [['winnable','Winnable deals'],['dark','Dark mode'],['left','Left-handed layout']]
+  show('Settings',controls.map(([key,label])=>'<label class="setting">'+t(label)+'<input type="checkbox" name="'+key+'" '+(prefs[key]?'checked':'')+'></label>').join('')+
+    '<label class="setting">'+t('Card back')+'<select name="back">'+Object.keys(backs).map(name=>'<option value="'+name+'" '+(prefs.back===name?'selected':'')+'>'+t(name)+'</option>').join('')+'</select></label>'+
+    '<p>'+t('Browser')+'</p>'+button('Done','close','primary'))
+}
+dialog.onchange = ({target}) => {
+  prefs[target.name] = target.type==='checkbox' ? target.checked : target.value
+  write('prefs',prefs)
+  applyTheme()
+}
+dialog.onclose = () => {
+  if (game && won(game)) {
+    game = null
+    $('[data-action=resume]')?.remove()
+    const play = $('#start [data-action=deal]')
+    play.className='primary'
+    play.removeAttribute('style')
+    $('#start').hidden = false
+    $('#game').hidden = true
+  }
+  resume()
+}
+function confirmChoice(title, note, yes, action) {
+  show(title, (note?'<p>'+t(note)+'</p>':'')+'<div class="pair">'+button('Back','close')+button(yes,action,'primary')+'</div>')
+}
+document.addEventListener('click', e => {
+  const action = e.target.closest('[data-action]')?.dataset.action
+  if (!action) return
+  if (action === 'settings') return settings()
+  if (action === 'stats') return stats()
+  if (action === 'deal' && !dialog.open && !game && read('game',null)?.game?.moves)
+    return confirmChoice('New game?', 'Dealing will exit the current game.', 'Continue','deal')
+  if (action === 'new') return game.moves ? confirmChoice('New game?', 'Dealing will exit the current game.', 'Continue','deal') : start()
+  if (action === 'clear') return confirmChoice('Clear history','','Clear history','erase')
+  if (action === 'erase') { records.length = 0; write('stats',records); return stats() }
+  if (dialog.open) dialog.close()
+  if (action === 'deal') start()
+  if (action === 'resume') start(read('game',null))
+  if (action === 'hint') markHint()
+  if (action === 'undo' && past.length) { auto = []; game = past.pop(); render(); save() }
+})
+
+const pips = ['♠','♥','♦','♣'], suits = ['Spades','Hearts','Diamonds','Clubs']
+const values = ['','A','2','3','4','5','6','7','8','9','10','J','Q','K']
+const nameOf = c => {
+  const r = rank(c), value = t(({1:'Ace',11:'Jack',12:'Queen',13:'King'})[r] || values[r])
+  const suitName = t(suits[suit(c)])
+  return t('%@ of %@').replace('%2$@',suitName).replace('%1$@',value)
+    .replace('%@',value).replace('%@',suitName)
+}
+let width, height, fan, hiddenFan
+function render() {
+  clearHint()
+  updateTime()
+  if (!game) return
+  const focus = document.activeElement.closest('#board button')
+  const wasFocused = focus?.parentNode.dataset.pile
+  const w = board.clientWidth
+  if (!w) return
+  const available = Math.max(200,window.innerHeight - board.getBoundingClientRect().top - 14)
+  const gap = Math.max(3,Math.floor(w*.009))
+  const depth = Math.max(...game.hidden.map((n,i)=>n*.12+Math.max(0,game.piles[i].length-n-1)*.36))
+  width = Math.min((w-6*gap)/7,Math.max(Math.min(34,w/7),(available-12)/(2.82+depth)))
+  height = width*1.41
+  fan = width*.36
+  hiddenFan = width*.12
+  const offset = (w-7*width-6*gap)/2
+  const row = height + Math.max(10,width*.14)
+  board.style.setProperty('--w',width+'px')
+  board.style.setProperty('--h',height+'px')
+  board.style.setProperty('--corner',Math.min(11,width*.105)+'px')
+  board.style.height = (row+height+depth*width)+'px'
+  const top = prefs.left ? [stock,waste,null,9,10,8,7] : [7,8,10,9,null,waste,stock]
+  board.replaceChildren()
+  function pile(i,x,y) {
+    if (i===null) return
+    const list = game.piles[i], hidden = game.hidden[i] || 0
+    const el = document.createElement('div')
+    el.className = 'pile'
+    el.dataset.pile = i
+    el.style.left = (offset + x*(width+gap))+'px'
+    el.style.top = y+'px'
+    board.append(el)
+    function add(index, kind, html, label, top=0) {
+      const node = document.createElement(kind==='hidden'?'div':'button')
+      node.className = kind==='hidden' ? 'card back' : kind
+      node.innerHTML = html
+      if (kind==='hidden') node.setAttribute('aria-hidden','true')
+      else { node.setAttribute('aria-label',label); node.dataset.index = index }
+      node.style.top = top+'px'
+      el.append(node)
+      return node
+    }
+    const back = (backs[prefs.back] || backs.Classic)[2]
+    if (i === stock) {
+      add(0,list.length?'card back':'slot',list.length?back:'↻',list.length?t('Stock: %lld').replace('%lld',list.length):t('Empty stock'))
+      return
+    }
+    if (!list.length) {
+      const foundation = i>=7 && i<waste
+      const label = foundation ? t('Empty foundation: %@').replace('%@',t(suits[i-7])) :
+        i===waste ? t('Empty waste') : t('Empty column %lld').replace('%lld',i+1)
+      add(-1,'slot',foundation?pips[i-7]:'',label)
+      return
+    }
+    for (let j=i<7?0:list.length-1; j<list.length; ++j) {
+      const c = list[j], pip = pips[suit(c)]
+      if (j < hidden) { add(j,'hidden',back,'',j*hiddenFan); continue }
+      const label = i<7 ? nameOf(c) : t(i===waste?'Waste: %@':'Foundation: %@').replace('%@',nameOf(c))
+      const face = '<b>'+values[rank(c)]+' '+pip+'</b><i>'+pip+'</i>'
+      add(j,red(c)?'card red':'card',face,label,hidden*hiddenFan+(i<7?(j-hidden)*fan:0))
+    }
+    el.style.height = (height+hidden*hiddenFan+(i<7?(list.length-hidden-1)*fan:0))+'px'
+  }
+  top.forEach((i,x)=>pile(i,x,0))
+  for(let x=0;x<7;x++) pile(prefs.left?6-x:x,x,row)
+  $('[data-action=undo]').disabled = !past.length || won(game)
+  if (wasFocused) $('[data-pile="'+wasFocused+'"] button:last-child')?.focus({preventScroll:true})
+}
+function clearHint() {
+  clearTimeout(hintTimer)
+  $('#message').textContent = ''
+  board.querySelectorAll('.mark').forEach(el=>el.classList.remove('mark'))
+}
+function markHint() {
+  clearHint()
+  const step = hint(game)
+  if (step) {
+    const [from,index,to] = step
+    $('[data-pile="'+from+'"] [data-index="'+(index??0)+'"]')?.classList.add('mark')
+    $('[data-pile="'+to+'"] button:last-child')?.classList.add('mark')
+  } else $('#message').textContent = t('No moves')
+  hintTimer = setTimeout(clearHint,2500)
+}
+function apply(step, origin) {
+  if (!step || !game || won(game) || auto.length) return
+  const before = structuredClone(game)
+  if (!move(game,step)) return
+  past.push(before)
+  auto = finishPlan(game)
+  advance()
+  if (origin && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const dest = step[0]===stock ? (game.piles[waste].length ? waste : stock) : step[2]
+    const cards = board.querySelectorAll('[data-pile="'+dest+'"] .card')
+    const count = step[0]===stock ? 1 : before.piles[step[0]].length-step[1]
+    Array.from(cards).slice(-count).forEach((el,i)=>{
+      const rect = el.getBoundingClientRect()
+      el.animate([{transform:'translate('+(origin.x-rect.x)+'px,'+(origin.y+i*fan-rect.y)+'px)'},{transform:'none'}],
+        {duration:145,easing:'ease-out'})
+    })
+  }
+}
+function advance() {
+  render()
+  save()
+  if (won(game)) {
+    pause()
+    record(true)
+    show('You won!', '<div class="pips">♠ <span>♥</span> ♣ <span>♦</span></div><p>'+t('Time %@').replace('%@',clock.textContent)+' · '+t('Steps')+' '+game.moves+'</p><div class="pair">'+button('Stats','stats')+button('New game','deal','primary')+'</div>')
+    return
+  }
+  if (auto.length) {
+    const plan = auto
+    setTimeout(()=>{
+      if (auto !== plan || !plan.length) return
+      do {
+        past.push(structuredClone(game))
+        move(game,plan.shift())
+      } while (plan.length && plan[0][0] === stock)
+      advance()
+    },matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 55)
+  }
+}
+function activateCard(el) {
+  const from = Number(el.parentNode.dataset.pile)
+  apply(tap(game,from,Number(el.dataset.index)),el.getBoundingClientRect())
+}
+board.addEventListener('click', e => {
+  const el = e.target.closest('button')
+  if (el && e.detail===0) activateCard(el)
+})
+board.onpointerdown = e => {
+  const el = e.target.closest('button')
+  if (!el || e.button!==0 || !e.isPrimary || auto.length) return
+  clearHint()
+  board.setPointerCapture(e.pointerId)
+  drag = {el, id:e.pointerId,x:e.clientX,y:e.clientY,from:+el.parentNode.dataset.pile,index:+el.dataset.index}
+}
+board.onpointermove = e => {
+  if (!drag || e.pointerId!==drag.id) return
+  const {x,y,el,from,index} = drag
+  const dx = e.clientX-x, dy = e.clientY-y
+  if (!drag.ghost && Math.hypot(dx,dy)>6 && from!==stock && index>=0) {
+    const rect = el.getBoundingClientRect()
+    const ghost = document.createElement('div')
+    ghost.className = 'ghost'
+    ghost.style.left = rect.left+'px'
+    ghost.style.top = rect.top+'px'
+    for(const key of ['--w','--h','--corner']) ghost.style.setProperty(key,board.style.getPropertyValue(key))
+    let offset = 0
+    for(let n=el;n;n=n.nextElementSibling) {
+      const copy = n.cloneNode(true)
+      copy.style.top = offset+'px'
+      ghost.append(copy)
+      n.classList.add('lifted')
+      offset += fan
+    }
+    document.body.append(ghost)
+    drag.ghost = ghost
+  }
+  if (drag.ghost) drag.ghost.style.transform = 'translate('+dx+'px,'+dy+'px)'
+}
+function cancelDrag() {
+  drag?.ghost?.remove()
+  board.querySelectorAll('.lifted').forEach(el=>el.classList.remove('lifted'))
+  drag = null
+}
+board.onpointercancel = board.onlostpointercapture = cancelDrag
+board.onpointerup = e => {
+  if (!drag || drag.id!==e.pointerId) return
+  const {el,from,index,ghost,x,y} = drag
+  const origin = ghost?.getBoundingClientRect()
+  cancelDrag()
+  if (!ghost && Math.hypot(x-e.clientX,y-e.clientY)<9) activateCard(el)
+  else if (ghost) {
+    const pile = document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-pile]')
+    if (pile) apply([from,index,+pile.dataset.pile],origin)
+  }
+}
+document.addEventListener('keydown', e => {
+  if (!game || dialog.open || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return
+  const key = e.key.toLowerCase()
+  if (key === 'h') markHint()
+  if (key === 'u') $('[data-action=undo]').click()
+  if (key === 'd') activateCard($('[data-pile="12"] button'))
+})
+window.addEventListener('resize',()=>{cancelDrag();render()})
+document.addEventListener('visibilitychange',()=>{
+  if (document.hidden) { pause(); save() } else resume()
+})
+window.addEventListener('pagehide',()=>{pause();save()})
+window.addEventListener('pageshow',resume)
+setInterval(updateTime,500)
+applyTheme()
+const saved = read('game',null)
+if (saved?.game?.piles?.length===13 && !won(saved.game)) {
+  const dealButton = $('[data-action=deal]')
+  dealButton.insertAdjacentHTML('beforebegin',button('Continue','resume','primary'))
+  dealButton.className = 'secondary'
+  dealButton.style.cssText = 'width:100%;margin-top:12px'
+}
+$('#start').hidden = false

@@ -111,3 +111,27 @@ footer .wrap{flex-direction:column;align-items:flex-start}footer nav{margin-left
 article{margin:3.5rem auto 5rem}article h1{font-size:clamp(2.15rem,9.7vw,3.25rem)}article h2{font-size:1.58rem}article p{font-size:1.075rem}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.button{transition:none}}
+header nav .play-online{
+  display:inline-flex;align-items:center;justify-content:center;gap:.45rem;
+  font-weight:650;line-height:1.2;color:white;background:var(--green);
+  min-height:42px;padding:.65rem 1.15rem;border-radius:99px;white-space:nowrap;letter-spacing:-.01em
+}
+header nav .play-online:hover{background:#07472e;color:white;text-decoration:none}
+@media(min-width:741px){
+  header .wrap{height:auto;min-height:5.7rem;flex-wrap:wrap;padding-block:1rem;row-gap:.9rem}
+  header nav{flex-wrap:wrap;gap:clamp(.85rem,2vw,2rem)}
+}
+@media(max-width:1120px) and (min-width:741px){
+  header .wrap .language{padding-inline-start:.85rem;margin-inline-start:.9rem}
+  header .brand{font-size:1.1rem}
+  header nav{font-size:.92rem}
+}
+@media(max-width:740px){
+  header .wrap nav{font-size:.9rem;gap:.65rem;padding:0;justify-content:center;column-gap:clamp(.75rem,4vw,1.8rem)}
+  header nav .play-online{min-height:38px;padding:.6rem .88rem}
+}
+@media(max-width:490px){
+  header .wrap nav{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;text-align:center;column-gap:.6rem}
+  header nav .play-online{grid-column:1/-1;min-height:44px;font-size:1rem}
+  .home .hero{padding-top:2rem}
+}
