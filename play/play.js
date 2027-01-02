@@ -182,6 +182,13 @@ document.addEventListener('click', e => {
 })
 
 const pips = ['♠','♥','♦','♣'], suits = ['Spades','Hearts','Diamonds','Clubs']
+// Original filled paths in the same order as the game engine's suits.
+const vectorPips = [
+  'M16 .6C14.3 .6 13.8 3.9 8.6 8.2C4.8 11.4 1 14.2 1 19.1C1 23.3 4 26.2 8.1 26.2C10.8 26.2 13.1 24.9 14.6 22.8C14.1 26.3 12.6 28.1 10.5 29.8Q9.2 31.4 11.4 31.4H20.6Q22.8 31.4 21.5 29.8C19.4 28.1 17.9 26.3 17.4 22.8C18.9 24.9 21.2 26.2 23.9 26.2C28 26.2 31 23.3 31 19.1C31 14.2 27.2 11.4 23.4 8.2C18.2 3.9 17.7 .6 16 .6Z',
+  'M16 30.5C14.3 30.5 .5 20.6 .5 10.7C.5 5.3 4.1 1.5 9 1.5C12.2 1.5 14.7 3.3 16 6C17.3 3.3 19.8 1.5 23 1.5C27.9 1.5 31.5 5.3 31.5 10.7C31.5 20.6 17.7 30.5 16 30.5Z',
+  'M14.4 1.1Q16 -1 17.6 1.1L27.8 14.5Q29 16 27.8 17.5L17.6 30.9Q16 33 14.4 30.9L4.2 17.5Q3 16 4.2 14.5Z',
+  'M16 1A7.3 7.3 0 0 0 10.4 13A7.3 7.3 0 1 0 14.6 24Q14.2 27 10.7 29.6Q9.2 31.1 11.4 31.1H20.6Q22.8 31.1 21.3 29.6Q17.8 27 17.4 24A7.3 7.3 0 1 0 21.6 13A7.3 7.3 0 0 0 16 1Z'
+].map(path => '<svg class="suit" aria-hidden="true" focusable="false" viewBox="0 0 32 32" fill="currentColor"><path d="'+path+'"/></svg>')
 const values = ['','A','2','3','4','5','6','7','8','9','10','J','Q','K']
 const nameOf = c => {
   const r = rank(c), value = t(({1:'Ace',11:'Jack',12:'Queen',13:'King'})[r] || values[r])
@@ -262,6 +269,9 @@ function render() {
   board.style.setProperty('--corner',Math.min(11,width*.105)+'px')
   board.style.height = boardHeight+'px'
   const top = prefs.left ? [stock,waste,null,9,10,8,7] : [7,8,10,9,null,waste,stock]
+  const symbols = mobile ? vectorPips : pips
+  const motif = (backs[prefs.back] || backs.Classic)[2]
+  const back = symbols[pips.indexOf(motif)] ?? motif
   board.replaceChildren()
   function pile(i,x,y) {
     if (i===null) return
@@ -282,7 +292,6 @@ function render() {
       el.append(node)
       return node
     }
-    const back = (backs[prefs.back] || backs.Classic)[2]
     if (i === stock) {
       add(0,list.length?'card back':'slot',list.length?back:'↻',list.length?t('Stock: %lld').replace('%lld',list.length):t('Empty stock'))
       return
@@ -291,14 +300,17 @@ function render() {
       const foundation = i>=7 && i<waste
       const label = foundation ? t('Empty foundation: %@').replace('%@',t(suits[i-7])) :
         i===waste ? t('Empty waste') : t('Empty column %lld').replace('%lld',i+1)
-      add(-1,'slot',foundation?pips[i-7]:'',label)
+      add(-1,'slot',foundation?symbols[i-7]:'',label)
       return
     }
     for (let j=i<7?0:list.length-1; j<list.length; ++j) {
-      const c = list[j], pip = pips[suit(c)]
+      const c = list[j], pip = symbols[suit(c)]
       if (j < hidden) { add(j,'hidden',back,'',j*hiddenFan); continue }
       const label = i<7 ? nameOf(c) : t(i===waste?'Waste: %@':'Foundation: %@').replace('%@',nameOf(c))
-      const face = '<b>'+values[rank(c)]+' '+pip+'</b><i>'+pip+'</i>'
+      const value = values[rank(c)]
+      const face = mobile
+        ? '<b class="index"><span>'+value+'</span>'+pip+'</b>'+pip
+        : '<b>'+value+' '+pip+'</b><i>'+pip+'</i>'
       add(j,red(c)?'card red':'card',face,label,hidden*hiddenFan+(i<7?(j-hidden)*fan:0))
     }
     el.style.height = (height+hidden*hiddenFan+(i<7?(list.length-hidden-1)*fan:0))+'px'
