@@ -207,6 +207,8 @@ function render() {
   fan = width*.36
   hiddenFan = width*.12
   const offset = (w-7*width-6*gap)/2
+  // Keep the portrait toolbar aligned when a deep pile narrows the deal.
+  $('#game').style.setProperty('--board-inset', Math.max(0,offset)+'px')
   const row = height + Math.max(10,width*.14)
   board.style.setProperty('--w',width+'px')
   board.style.setProperty('--h',height+'px')
