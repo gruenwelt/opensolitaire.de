@@ -1,6 +1,8 @@
 :root {
   --ink:#0a5c33; --top:#0d5933; --bottom:#05381f; --paper:#fff; --red:#e32b36;
   --panel:#fff; --text:var(--ink); --primary:var(--ink); --onPrimary:white; --soft:#0a5c331e;
+  --safe-left:env(safe-area-inset-left,0px);--safe-right:env(safe-area-inset-right,0px);
+  --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);
   --inset:max(12px,env(safe-area-inset-left),env(safe-area-inset-right));
   --header-height:60px;
   --play-height:calc(100dvh - var(--header-height) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
@@ -148,25 +150,46 @@ option{background:Canvas;color:CanvasText}
   h1{margin-bottom:14px;font-size:1.9rem}
   #game{--table:165dvh}
 }
-/* Portrait phones and tablets put the controls across the seven card columns. */
-@media (orientation:portrait) and (max-width:999px), (orientation:portrait) and (pointer:coarse){
-  #game,#game.left{--button:clamp(44px,12vw,56px);flex-direction:column;gap:8px;width:min(100%,1020px)}
-  #tools{
-    align-self:stretch;flex:none;min-height:0;padding:0;margin-inline:var(--board-inset,0px);
-    flex-direction:row-reverse;gap:clamp(0px,4vw - 12px,10px)
-  }
-  #game.left #tools{flex-direction:row}
-  #clock{order:1;margin:0 auto 0 0;font-size:clamp(1.1rem,5vw,1.65rem)}
-  .left #clock{margin:0 0 0 auto}
-  #tools button{min-width:0}
-  #game #tools button span{top:calc(100% + 6px);left:50%;right:auto;transform:translateX(-50%)}
-  #game #tools button:first-of-type span{left:auto;right:0;transform:none}
-  #game.left #tools button:first-of-type span{left:0;right:auto}
-  #board{flex:none;width:100%}
-  #start{flex-direction:column}
+/* The app measures from the screen edges, including the board's own padding. */
+#game.mobile{
+  display:block;margin-inline:calc(-1 * var(--inset));width:auto;
+  min-height:var(--play-height)
 }
-@media (max-width:550px) and (max-aspect-ratio:4/5){
-  #game{padding-top:max(0px,14dvh - var(--header-height))}
+.mobile #board{margin-left:var(--grid-left);width:var(--grid-width)}
+:root:has(#game.mobile:not(.above,[hidden])){--header-height:min(38px,var(--nav-room,38px))}
+:root:has(#game.mobile:not(.above,[hidden])) header img{width:min(24px,var(--header-height));height:auto}
+/* A full stack on the folded cover leaves only 10px above the grid.
+   Keep both navigation links in the open corners beside it. */
+:root:has(#game.mobile.tight-cover:not([hidden])){--header-height:38px}
+body:has(#game.mobile.tight-cover:not([hidden])) header a{
+  position:relative;z-index:1;justify-content:center;gap:0;font-size:0;width:32px;height:36px
+}
+body:has(#game.mobile.tight-cover:not([hidden])) #help::before{
+  content:"?";font-size:1rem;border:1px solid;border-radius:50%;width:22px;line-height:22px;text-align:center
+}
+.mobile.tight-cover #board{position:absolute;top:-30px;left:0}
+.mobile:not(.above) #tools{position:absolute;top:0;left:var(--safe-left);width:var(--rail-width)}
+.mobile.left:not(.above) #tools{left:auto;right:var(--safe-right)}
+.mobile:not(.above) #tools button{max-width:100%}
+@media(max-height:310px){
+  #game.mobile:not(.above){--button:clamp(32px,(var(--play-height) - 40px) / 5,42px)}
+  .mobile:not(.above) #tools{gap:2px}
+}
+
+#game.mobile.above{--button:clamp(44px,12vw,56px);padding-top:max(0px,var(--bar-top) - var(--header-height))}
+.mobile.above #tools{
+  width:var(--grid-width);margin:0 0 8px var(--grid-left);min-height:0;padding:0;
+  flex-direction:row-reverse;gap:clamp(0px,4vw - 12px,10px)
+}
+.mobile.above.left #tools{flex-direction:row}
+.mobile.above #clock{order:1;margin:0 auto 0 0;font-size:clamp(1.1rem,5vw,1.65rem)}
+.mobile.above.left #clock{margin:0 0 0 auto}
+.mobile.above #tools button{min-width:0}
+#game.mobile.above #tools button span{top:calc(100% + 6px);left:50%;right:auto;transform:translateX(-50%)}
+#game.mobile.above #tools button:first-of-type span{left:auto;right:0;transform:none}
+#game.mobile.above.left #tools button:first-of-type span{left:0;right:auto}
+@media (orientation:portrait) and (max-width:999px), (orientation:portrait) and (pointer:coarse){
+  #start{flex-direction:column}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 div.card.back{display:grid;place-items:center}

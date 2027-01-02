@@ -1,3 +1,4 @@
+import {isFoldable, mobileLayout, tableauDepth} from './mobile-layout.js'
 import {deal, stock, waste, shuffle, tap, move, won, rank, suit, red, hint, finishPlan} from './klondike.js'
 import strings from './strings.js'
 
@@ -188,32 +189,77 @@ const nameOf = c => {
   return t('%@ of %@').replace('%2$@',suitName).replace('%1$@',value)
     .replace('%@',value).replace('%@',suitName)
 }
-let width, height, fan, hiddenFan
+const mobileScreen = matchMedia('(pointer:coarse), (max-width:999px), (max-width:1100px) and (max-height:550px)')
+const table = $('#game')
+
+function mobileGeometry() {
+  const style = getComputedStyle(document.documentElement)
+  const inset = edge => parseFloat(style.getPropertyValue('--safe-' + edge)) || 0
+  const w = document.documentElement.clientWidth
+  const h = document.documentElement.clientHeight - inset('top') - inset('bottom')
+  const leading = inset('left'), trailing = inset('right')
+  // Browser bars can change the viewport's aspect ratio without a change of display.
+  const phone = Math.min(screen.width, screen.height) < 700
+  const foldable = phone && isFoldable(screen.width,screen.height)
+  // In nearly square windows the app leaves no top clearance for the site links.
+  const square = w <= h * 1.25 && h <= w * 1.25
+  table.classList.toggle('above', w <= h * 1.25)
+  const surfaceHeight = square ? h - $('header').offsetHeight : h
+  const layout = mobileLayout({w, h:surfaceHeight, leading, trailing, phone, foldable,
+    viewportHeight:h,
+    currentDepth:tableauDepth(game), left:prefs.left})
+  const {gridWidth, boardLeft, topSpace, wide} = layout
+  table.style.setProperty('--grid-width',gridWidth+'px')
+  // Narrow split views may have less space than the app's usual outer pads.
+  table.style.setProperty('--grid-left',Math.max(0,Math.min(boardLeft,w-gridWidth))+'px')
+  table.style.setProperty('--bar-top',(8 + topSpace)+'px')
+  if (wide) {
+    // Keep the side buttons in the space beside the grid, clear of the camera.
+    const space = prefs.left ? w - boardLeft - gridWidth - trailing : boardLeft - leading
+    table.style.setProperty('--rail-width',Math.min(108,space)+'px')
+  }
+  return {...layout,offset:0, availableHeight:h}
+}
+
+function desktopGeometry() {
+  const {width:w, top} = board.getBoundingClientRect()
+  const available = Math.max(200,window.innerHeight - top - 14)
+  const gap = Math.max(3,Math.floor(w*.009))
+  const depth = Math.max(...game.hidden.map((n,i)=>n*.12+Math.max(0,game.piles[i].length-n-1)*.36))
+  const fitHeight = Math.min((available-10)/(2.82+depth), available/(2.96+depth))
+  const width = Math.min((w-6*gap)/7, Math.max(34,fitHeight))
+  const height = width*1.41
+  return {width,height,gap,fan:width*.36,hiddenFan:width*.12,
+          offset:(w-7*width-6*gap)/2,row:height+Math.max(10,width*.14)}
+}
+
+let fan
 function render() {
   clearHint()
   updateTime()
   if (!game) return
   const focus = document.activeElement.closest('#board button')
   const wasFocused = focus?.parentNode.dataset.pile
-  const {width: w, top: boardTop} = board.getBoundingClientRect()
-  if (!w) return
-  const available = Math.max(200,window.innerHeight - boardTop - 14)
-  const gap = Math.max(3,Math.floor(w*.009))
-  const depth = Math.max(...game.hidden.map((n,i)=>n*.12+Math.max(0,game.piles[i].length-n-1)*.36))
-  // Fit both card rows, the gap between them and the deepest fan.
-  const fitHeight = Math.min((available-10)/(2.82+depth), available/(2.96+depth))
-  width = Math.min((w-6*gap)/7, Math.max(34,fitHeight))
-  height = width*1.41
-  fan = width*.36
-  hiddenFan = width*.12
-  const offset = (w-7*width-6*gap)/2
-  // Keep the portrait toolbar aligned when a deep pile narrows the deal.
-  $('#game').style.setProperty('--board-inset', Math.max(0,offset)+'px')
-  const row = height + Math.max(10,width*.14)
+  if (table.hidden) return
+  const mobile = mobileScreen.matches
+  table.classList.toggle('mobile',mobile)
+  const layout = mobile ? mobileGeometry() : desktopGeometry()
+  const {width,height,gap,hiddenFan,offset,row} = layout
+  fan = layout.fan
+  const lastOffset = Math.max(...game.hidden.map((n,i) =>
+    n * hiddenFan + Math.max(0,game.piles[i].length - n - 1) * fan))
+  const boardHeight = row + height + lastOffset
+  const spare = layout.wide ? layout.availableHeight - boardHeight : 0
+  table.classList.toggle('tight-cover', Boolean(layout.wide && layout.cover && spare < 20))
+  if (layout.wide) {
+    // Use the space above shorter stacks for navigation. Keep both links
+    // accessible as the tableau grows into the full available height.
+    document.documentElement.style.setProperty('--nav-room', Math.max(20,Math.floor(spare))+'px')
+  }
   board.style.setProperty('--w',width+'px')
   board.style.setProperty('--h',height+'px')
   board.style.setProperty('--corner',Math.min(11,width*.105)+'px')
-  board.style.height = (row+height+depth*width)+'px'
+  board.style.height = boardHeight+'px'
   const top = prefs.left ? [stock,waste,null,9,10,8,7] : [7,8,10,9,null,waste,stock]
   board.replaceChildren()
   function pile(i,x,y) {
