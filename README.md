@@ -7,3 +7,9 @@ The first navigation link opens the browser game in the selected language. Tap a
 The game stores the latest deal, recent undo history, settings, illustration order and scores in this browser’s local storage. Browser play is independent of the [native app](https://github.com/gruenwelt/open-solitaire) and its optional iCloud sync. The illustrations are WebP versions of the app’s twenty start images.
 
 Run a local server with `python3 -m http.server 8000` and open `http://localhost:8000/`. Run `node --test tests/*.mjs` with Node 24 to check the engine and replay winnable deals.
+
+## Browser assets and controls
+
+Each launch selects one illustration. The browser requests one of two WebP sizes, 528 or 704 pixels, based on the displayed width and pixel density. The original PNGs remain in the native project. The homepage defers the dark Duo screens until the visitor chooses dark mode.
+
+New sits above the stock, followed toward the center by Undo, Hint, Stats and Settings. The timer lines up with the opposite edge of the deal. Left-handed mode mirrors both the cards and controls. In short landscape windows the controls stack on the stock side.

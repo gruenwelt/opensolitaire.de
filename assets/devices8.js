@@ -26,6 +26,10 @@
     status.textContent = name + ' · ' + (wide ? words.wide : words.tall);
   }
   function showPhone() {
+    const look = document.body.dataset.look || 'light';
+    const direction = sideways ? 'landscape' : 'portrait';
+    const image = phone.querySelector('img[data-direction="'+direction+'"]');
+    image.src = new URL('iphone-'+direction+'-'+look+'.webp', image.src).href;
     phone.classList.toggle('turned',sideways);
     rotate.setAttribute('aria-pressed',String(sideways));
     report('iPhone',sideways);
@@ -53,9 +57,8 @@
     const look = document.body.dataset.look = button.dataset.look;
     for (const option of looks) option.setAttribute('aria-pressed',String(option===button));
     if (model === 'ipad') showTablet();
-    for (const image of phone.querySelectorAll('img')) {
-      image.src = new URL('iphone-'+image.dataset.direction+'-'+look+'.webp', image.src).href;
-    }
+    else if (model === 'phone') showPhone();
+    else refresh();
   };
 
   function mountDuo(product) {
@@ -151,13 +154,18 @@
     amount=clamp(t);turn=clamp(r);
     const state=amount===0?'closed':amount===1?'open':amount===book?'book':'moving';
     product.dataset.posture=state;
-    if(product.dataset.rotated!==String(r>.5)){
+    const look = document.body.dataset.look || 'light';
+    if(product.dataset.rotated!==String(r>.5) || product.dataset.theme!==look){
       product.dataset.rotated=String(r>.5);
+      product.dataset.theme=look;
       for(const img of product.querySelectorAll('.screen img,.wide img:not(.frame)')){
-        img.dataset.defaultSrc ||= img.getAttribute('src');
+        // The dark layers stay unloaded until the user chooses the dark preview.
+        img.dataset.defaultSrc ||= img.dataset.src || img.getAttribute('src');
         const pose=img.closest('.screen')?'landscape':'portrait';
         const mode=img.matches('.night,.inside-dark')?'dark':'light';
-        img.src=r>.5?new URL(pose+'-'+mode+'.webp',img.src).href:img.dataset.defaultSrc;
+        if (mode !== look) continue;
+        const original = new URL(img.dataset.defaultSrc, document.baseURI);
+        img.src = r>.5 ? new URL(pose+'-'+mode+'.webp',original).href : original.href;
       }
     }
     const a=amount*Math.PI, lift=Math.sin(a);

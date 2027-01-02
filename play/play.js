@@ -45,7 +45,17 @@ if (!Array.isArray(deck.left) || !deck.left.length) {
 }
 deck.last = deck.left.pop()
 write('art', deck)
-$('#art').src = 'art/' + (art.includes(deck.last) ? deck.last : art[0]) + '.webp'
+const illustration = (art.includes(deck.last) ? deck.last : art[0]) + '.webp'
+const image = $('#art')
+image.sizes = [
+  '(orientation:portrait) and (max-height:700px) min(70vw,39dvh)',
+  '(orientation:portrait) and (max-width:720px) min(84vw,48dvh,440px)',
+  '(max-aspect-ratio:4/5) min(84vw,48dvh,440px)',
+  '(orientation:landscape) and (max-height:650px) min(38vw,76dvh)',
+  'min(42vw,71dvh,520px)'
+].join(', ')
+image.srcset = 'art/compact/' + illustration + ' 528w, art/' + illustration + ' 704w'
+image.src = 'art/' + illustration
 
 const backs = {
   Classic:['#5856df','#007aff','♠'], Ocean:['#0d8c9e','#04396b','♦'],
@@ -184,9 +194,9 @@ function render() {
   if (!game) return
   const focus = document.activeElement.closest('#board button')
   const wasFocused = focus?.parentNode.dataset.pile
-  const w = board.clientWidth
+  const {width: w, top: boardTop} = board.getBoundingClientRect()
   if (!w) return
-  const available = Math.max(200,window.innerHeight - board.getBoundingClientRect().top - 14)
+  const available = Math.max(200,window.innerHeight - boardTop - 14)
   const gap = Math.max(3,Math.floor(w*.009))
   const depth = Math.max(...game.hidden.map((n,i)=>n*.12+Math.max(0,game.piles[i].length-n-1)*.36))
   width = Math.min((w-6*gap)/7,Math.max(Math.min(34,w/7),(available-12)/(2.82+depth)))
@@ -194,6 +204,8 @@ function render() {
   fan = width*.36
   hiddenFan = width*.12
   const offset = (w-7*width-6*gap)/2
+  // Match the controls to the outer cards even when a deep run narrows the deal.
+  $('#game').style.setProperty('--board-inset', Math.max(0,offset)+'px')
   const row = height + Math.max(10,width*.14)
   board.style.setProperty('--w',width+'px')
   board.style.setProperty('--h',height+'px')

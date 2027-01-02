@@ -6,14 +6,14 @@
 <meta name="theme-color" content="#0d5933">
 <title>Play Open Solitaire</title>
 <link rel="icon" href="../assets/icon-32.png">
-<link rel="stylesheet" href="play.css">
-<script type="module" src="play.js"></script>
+<link rel="stylesheet" href="play.css?v=2">
+<script type="module" src="play.js?v=2"></script>
 </head>
 <body>
-<header><a id="home" href="../"><img src="../assets/icon-180.png" width="32" height="32" alt="">Open Solitaire</a><a id="help" href="../support.html">Help and support</a></header>
+<header><a id="home" href="../"><img src="../assets/icon.webp" width="32" height="32" alt="">Open Solitaire</a><a id="help" href="../support.html">Help and support</a></header>
 <main>
 <section id="start" hidden>
-  <img id="art" alt="" draggable="false">
+  <img id="art" width="704" height="704" fetchpriority="high" alt="" draggable="false">
   <div class="panel">
     <h1>Open Solitaire</h1>
     <button class="primary" data-action="deal" data-icon="play" data-label="New game"></button>
@@ -25,12 +25,12 @@
 </section>
 <section id="game" hidden>
   <div id="tools">
-    <time id="clock">0:00</time>
     <button data-action="new" data-icon="new" data-label="New"></button>
     <button data-action="undo" data-icon="undo" data-label="Undo"></button>
     <button data-action="hint" data-icon="hint" data-label="Hint"></button>
     <button data-action="stats" data-icon="stats" data-label="Stats"></button>
     <button data-action="settings" data-icon="settings" data-label="Settings"></button>
+    <time id="clock">0:00</time>
   </div>
   <div id="board" dir="ltr"></div>
   <output id="message" aria-live="polite"></output>

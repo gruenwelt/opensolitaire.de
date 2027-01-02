@@ -27,7 +27,7 @@ button:disabled{opacity:.42;cursor:default}
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffc861;outline-offset:3px;z-index:5}
 svg{width:1.28em;height:1.28em;flex:none}
 #start{min-height:calc(100dvh - 60px - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:clamp(20px,5vw,82px);padding:0 0 6vh}
-#art{width:min(42vw,71dvh,520px);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 6px 6px #0004)}
+#art{height:auto;width:min(42vw,71dvh,520px);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 6px 6px #0004)}
 .panel{width:min(100%,410px);padding:26px;border-radius:24px;color:var(--text);background:var(--panel);box-shadow:0 16px 38px #0003;border:1px solid #0001;text-align:center}
 .dark .panel{border-color:#ffffff26}
 h1,h2{margin:0 0 24px;font-size:clamp(2rem,4vw,2.7rem);font-weight:850;letter-spacing:-.04em}
@@ -52,11 +52,13 @@ option{background:Canvas;color:CanvasText}
 .pips{font:700 29px Georgia,serif;letter-spacing:5px;margin-bottom:12px}
 .pips span{color:#f33f4a}
 #game{margin:auto;position:relative;width:min(100%,111dvh,1020px)}
-#tools{gap:6px;justify-content:flex-end;margin:2px 0 18px}
+/* Handedness sets the physical side independently of the page language. */
+#tools{direction:ltr;container-type:inline-size;flex-direction:row-reverse;gap:6px;margin:2px var(--board-inset,0px) 18px}
+#tools button span{unicode-bidi:plaintext;white-space:nowrap}
 #tools button{background:#ffffff20;padding-inline:14px;min-width:44px}
 #clock{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.38rem;margin-inline-end:auto;direction:ltr}
-#game.left #tools{flex-direction:row-reverse}
-.left #clock{margin-inline:0 auto}
+#game.left #tools{flex-direction:row}
+.left #clock{margin-inline:auto 0}
 #board,.ghost{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;direction:ltr;--back:linear-gradient(135deg,#5856df,#007aff)}
 #board{width:100%;margin:auto}
 .pile,.card,.slot{position:absolute;width:var(--w);height:var(--h);border-radius:var(--corner)}
@@ -109,13 +111,13 @@ option{background:Canvas;color:CanvasText}
   .pair{margin-top:10px}
   .pair button,.primary{min-height:44px}
   h1{margin-bottom:14px;font-size:1.9rem}
-  #game{width:min(100%,180dvh);display:flex;gap:12px}
-  #tools{flex-direction:column;justify-content:center;margin:0;gap:2px}
-  #game.left{flex-direction:row-reverse}
+  #game{width:min(100%,180dvh);display:flex;direction:ltr;flex-direction:row-reverse;gap:12px}
+  #tools{container-type:normal;flex-direction:column;justify-content:flex-start;margin:0;gap:2px}
+  #game.left{flex-direction:row}
   #game.left #tools{flex-direction:column}
   #tools button{min-height:42px;width:46px;padding:0}
   #tools button span{display:none}
-  #clock,.left #clock{margin:0 0 4px;font-size:1rem}
+  #clock,.left #clock{order:-1;margin:0 0 4px;font-size:1rem}
   #board{margin:0 auto}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -126,4 +128,13 @@ div.card.back{display:grid;place-items:center}
 @media(max-height:700px) and (orientation:portrait){
   #start{padding-bottom:10px;gap:6px}
   #art{width:min(70vw,39dvh)}
+}
+
+@container (max-width:760px){
+  #tools button span{display:none}
+  #tools button{padding-inline:0;min-height:44px}
+}
+@container (max-width:310px){
+  #tools button{min-width:0;width:15%;padding-inline:0}
+  #clock{font-size:1rem}
 }
