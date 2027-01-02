@@ -58,10 +58,11 @@ option{background:Canvas;color:CanvasText}
 .dark .pips span{color:#f51f57}
 /* Keep the controls opposite the stock, independently of the page language. */
 #game{
-  --controls:76px;
-  --button:46px;
-  --gutter:clamp(18px,2.1vw,34px);
   --table:min(111dvh,1020px);
+  /* Match the phone's button-to-card ratio as the table grows. */
+  --button:clamp(48px,min(7vw,var(--table) * .076),76px);
+  --controls:80px;
+  --gutter:clamp(18px,2.1vw,34px);
   width:min(100%,calc(var(--table) + var(--controls) + var(--gutter)));
   margin:auto;position:relative;display:flex;direction:ltr;align-items:flex-start;
   gap:var(--gutter)
@@ -74,6 +75,7 @@ option{background:Canvas;color:CanvasText}
 }
 #clock{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.55rem;direction:ltr;margin-bottom:auto}
 #tools button{position:relative;width:var(--button);min-height:var(--button);padding:0;background:transparent}
+#tools button svg{width:calc(var(--button) * .48);height:calc(var(--button) * .48)}
 #tools button[data-action=new]{color:#ffffffe6;background:#ffffff2e;border:1px solid #ffffff38}
 #tools button:disabled{opacity:1}
 #tools button:disabled svg{opacity:.35}
@@ -113,13 +115,12 @@ option{background:Canvas;color:CanvasText}
   .panel{padding:20px}
 }
 @media(max-width:999px), (max-height:650px){
-  #game{--controls:clamp(44px,6.6vw,54px);--button:44px;--gutter:clamp(8px,1.8vw,16px)}
-  #tools button{font-size:.92rem}
+  #game{--controls:var(--button);--gutter:clamp(8px,1.8vw,16px)}
   #clock{font-size:clamp(.95rem,2.4vw,1.15rem)}
 }
 @media(max-height:400px){
-  #game{--controls:46px;--button:42px}
-  #tools{gap:2px}
+  #game{--button:clamp(42px,12.5dvh,50px)}
+  #tools{gap:4px}
   #clock{font-size:1rem}
 }
 @media(max-width:720px) and (orientation:portrait), (max-aspect-ratio:4/5){
