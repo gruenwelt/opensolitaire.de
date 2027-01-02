@@ -25,7 +25,7 @@ const icons = {
 }
 for (const el of document.querySelectorAll('[data-icon]')) {
   const {icon,label} = el.dataset
-  el.title = t(label)
+  if (!el.closest('#tools')) el.title = t(label)
   el.setAttribute('aria-label', t(label))
   el.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="'+(icon==='play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[icon]+'"/></svg><span></span>'
   el.lastChild.textContent = t(label)
@@ -159,17 +159,18 @@ dialog.onclose = () => {
   }
   resume()
 }
+const suitRow = '<div class="pips" aria-hidden="true">♠ <span>♥</span> ♣ <span>♦</span></div>'
 function confirmChoice(title, note, yes, action) {
   show(title, (note?'<p>'+t(note)+'</p>':'')+'<div class="pair">'+button('Back','close')+button(yes,action,'primary')+'</div>')
+  if (action === 'deal') dialog.insertAdjacentHTML('afterbegin',suitRow)
 }
 document.addEventListener('click', e => {
   const action = e.target.closest('[data-action]')?.dataset.action
   if (!action) return
   if (action === 'settings') return settings()
   if (action === 'stats') return stats()
-  if (action === 'deal' && !dialog.open && !game && read('game',null)?.game?.moves)
+  if (action === 'new' || (action === 'deal' && !dialog.open && !game && read('game',null)?.game))
     return confirmChoice('New game?', 'Dealing will exit the current game.', 'Continue','deal')
-  if (action === 'new') return game.moves ? confirmChoice('New game?', 'Dealing will exit the current game.', 'Continue','deal') : start()
   if (action === 'clear') return confirmChoice('Clear history','','Clear history','erase')
   if (action === 'erase') { records.length = 0; write('stats',records); return stats() }
   if (dialog.open) dialog.close()
@@ -297,7 +298,7 @@ function advance() {
   if (won(game)) {
     pause()
     record(true)
-    show('You won!', '<div class="pips">♠ <span>♥</span> ♣ <span>♦</span></div><p>'+t('Time %@').replace('%@',clock.textContent)+' · '+t('Steps')+' '+game.moves+'</p><div class="pair">'+button('Stats','stats')+button('New game','deal','primary')+'</div>')
+    show('You won!', suitRow+'<p>'+t('Time %@').replace('%@',clock.textContent)+' · '+t('Steps')+' '+game.moves+'</p><div class="pair">'+button('Stats','stats')+button('New game','deal','primary')+'</div>')
     return
   }
   if (auto.length) {

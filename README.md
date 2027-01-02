@@ -12,4 +12,4 @@ Run a local server with `python3 -m http.server 8000` and open `http://localhost
 
 Each launch selects one illustration. The browser requests one of two WebP sizes, 528 or 704 pixels, based on the displayed width and pixel density. The original PNGs remain in the native project. The homepage defers the dark Duo screens until the visitor chooses dark mode.
 
-The timer and controls sit beside the cards, on the right by default and on the left in left-handed mode. From the top down, the controls are New, Undo, Hint, Stats and Settings. Compact screens use icons to leave more room for the cards.
+The timer and controls sit opposite the stock, on the left in right-handed mode and on the right in left-handed mode. The timer stays level with the top of the cards. The buttons stack at the bottom in the order New, Undo, Hint, Stats and Settings. Hover over an icon or focus it with the keyboard to see its label.

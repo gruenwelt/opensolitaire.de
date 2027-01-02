@@ -2,6 +2,8 @@
   --ink:#0a5c33; --top:#0d5933; --bottom:#05381f; --paper:#fff; --red:#e32b36;
   --panel:#fff; --text:var(--ink); --primary:var(--ink); --onPrimary:white; --soft:#0a5c331e;
   --inset:max(12px,env(safe-area-inset-left),env(safe-area-inset-right));
+  --header-height:60px;
+  --play-height:calc(100dvh - var(--header-height) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   font: 16px ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
   color:#fff; color-scheme:light
 }
@@ -14,7 +16,7 @@
 [hidden]{display:none!important}
 body{margin:0;min-height:100dvh;background:linear-gradient(var(--top),var(--bottom)) fixed;overscroll-behavior:none;padding:env(safe-area-inset-top) var(--inset) env(safe-area-inset-bottom)}
 header,header a,#tools,.pair,.setting,button{display:flex;align-items:center}
-header{height:60px;justify-content:space-between;max-width:1280px;margin:auto;padding:0 1vw;font-weight:650;font-size:.95rem}
+header{height:var(--header-height);justify-content:space-between;max-width:1280px;margin:auto;padding:0 1vw;font-weight:650;font-size:.95rem}
 a{gap:10px;text-decoration:none;color:inherit}
 header img{border-radius:8px}
 #help{font-size:.875rem;opacity:.85}
@@ -26,7 +28,7 @@ button:active:enabled:not(.card){transform:scale(.97)}
 button:disabled{opacity:.42;cursor:default}
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffc861;outline-offset:3px;z-index:5}
 svg{width:1.28em;height:1.28em;flex:none}
-#start{min-height:calc(100dvh - 60px - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:clamp(20px,5vw,82px);padding:0 0 6vh}
+#start{min-height:var(--play-height);display:flex;justify-content:center;align-items:center;gap:clamp(20px,5vw,82px);padding:0 0 6vh}
 #art{height:auto;width:min(42vw,71dvh,520px);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 6px 6px #0004)}
 .panel{width:min(100%,410px);padding:26px;border-radius:24px;color:var(--text);background:var(--panel);box-shadow:0 16px 38px #0003;border:1px solid #0001;text-align:center}
 .dark .panel{border-color:#ffffff26}
@@ -34,6 +36,7 @@ h1,h2{margin:0 0 24px;font-size:clamp(2rem,4vw,2.7rem);font-weight:850;letter-sp
 .primary{color:var(--onPrimary);background:var(--primary);width:100%;font-size:1.22rem;min-height:56px}
 .pair{gap:12px;margin-top:14px}
 .pair button{flex:1;min-width:0;padding-inline:8px;overflow-wrap:anywhere;line-height:1.15;min-height:50px}
+.dark .pair button:not(.primary),.dark .secondary{color:#ffffffe6}
 .pair .primary{font-size:1rem}
 dialog{max-width:calc(100% - 24px);max-height:92dvh}
 dialog::backdrop{background:#0007;backdrop-filter:blur(3px)}
@@ -49,22 +52,43 @@ input:before{content:"";position:absolute;inset:3px auto auto 3px;width:22px;hei
 input:checked:before{left:21px}
 select{max-width:54%;border:0;border-radius:9px;background:var(--soft);color:inherit;padding:8px}
 option{background:Canvas;color:CanvasText}
-.pips{font:700 29px Georgia,serif;letter-spacing:5px;margin-bottom:12px}
-.pips span{color:#f33f4a}
-/* The controls follow the stock, independently of the page language. */
+.pips{font:700 26px Georgia,serif;letter-spacing:5px;margin-bottom:12px;color:#1f1f1f}
+.pips span{color:#d11f1f}
+.dark .pips{color:#ffffffd9}
+.dark .pips span{color:#f51f57}
+/* Keep the controls opposite the stock, independently of the page language. */
 #game{
-  --controls:clamp(170px,14vw,194px);
+  --controls:76px;
+  --button:46px;
   --gutter:clamp(18px,2.1vw,34px);
   --table:min(111dvh,1020px);
   width:min(100%,calc(var(--table) + var(--controls) + var(--gutter)));
   margin:auto;position:relative;display:flex;direction:ltr;align-items:flex-start;
-  flex-direction:row-reverse;gap:var(--gutter)
+  gap:var(--gutter)
 }
-#game.left{flex-direction:row}
-#tools{flex:0 0 var(--controls);min-width:0;flex-direction:column;gap:clamp(8px,1.35dvh,14px)}
-#clock{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.55rem;direction:ltr;margin-bottom:12px}
-#tools button{background:#ffffff20;width:100%;min-height:48px;padding-inline:10px}
-#tools button span{unicode-bidi:plaintext}
+#game.left{flex-direction:row-reverse}
+#tools{
+  flex:0 0 var(--controls);min-width:0;min-height:var(--play-height);
+  flex-direction:column;gap:clamp(6px,1.1dvh,12px);padding-bottom:clamp(10px,2dvh,24px);
+  color:rgb(255 255 255 / 65%)
+}
+#clock{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.55rem;direction:ltr;margin-bottom:auto}
+#tools button{position:relative;width:var(--button);min-height:var(--button);padding:0;background:transparent}
+#tools button[data-action=new]{color:#ffffffe6;background:#ffffff2e;border:1px solid #ffffff38}
+#tools button:disabled{opacity:1}
+#tools button:disabled svg{opacity:.35}
+#tools button span{
+  display:none;position:absolute;z-index:6;left:calc(100% + 8px);top:50%;transform:translateY(-50%);
+  pointer-events:none;white-space:nowrap;unicode-bidi:plaintext;
+  font-size:.9rem;color:var(--text);background:var(--panel);padding:7px 12px;border-radius:10px;
+  box-shadow:0 3px 12px #0003
+}
+.left #tools button span{left:auto;right:calc(100% + 8px)}
+#tools button:focus-visible span{display:block}
+@media(hover:hover){
+  #tools button:hover span{display:block}
+  #tools button:enabled:hover{color:white;background:#ffffff30}
+}
 #board,.ghost{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;direction:ltr;--back:linear-gradient(135deg,#5856df,#007aff)}
 #board{flex:1;min-width:0}
 .pile,.card,.slot{position:absolute;width:var(--w);height:var(--h);border-radius:var(--corner)}
@@ -89,16 +113,14 @@ option{background:Canvas;color:CanvasText}
   .panel{padding:20px}
 }
 @media(max-width:999px), (max-height:650px){
-  #game{--controls:clamp(46px,7vw,58px);--gutter:clamp(8px,1.8vw,16px)}
-  #tools button span{display:none}
-  #tools button{padding:0;min-height:var(--controls)}
-  #clock{font-size:clamp(.95rem,2.4vw,1.15rem);margin-bottom:6px}
+  #game{--controls:clamp(44px,6.6vw,54px);--button:44px;--gutter:clamp(8px,1.8vw,16px)}
+  #tools button{font-size:.92rem}
+  #clock{font-size:clamp(.95rem,2.4vw,1.15rem)}
 }
 @media(max-height:400px){
-  #game{--controls:46px}
+  #game{--controls:46px;--button:42px}
   #tools{gap:2px}
-  #tools button{min-height:42px}
-  #clock{margin-bottom:4px;font-size:1rem}
+  #clock{font-size:1rem}
 }
 @media(max-width:720px) and (orientation:portrait), (max-aspect-ratio:4/5){
   #start{flex-direction:column;gap:12px;padding-bottom:24px}
@@ -107,16 +129,17 @@ option{background:Canvas;color:CanvasText}
   h1{font-size:clamp(1.8rem,8vw,2.6rem);margin-bottom:18px}
 }
 @media(max-width:430px){
-  :root{--inset:7px}
-  header{height:52px;font-size:.88rem}
+  :root{--inset:7px;--header-height:52px}
+  header{font-size:.88rem}
   #help{max-width:43%;text-align:end;font-size:.8rem}
   .panel{padding:18px}
   #start .panel{max-width:94%}
 }
 @media(orientation:landscape) and (max-height:650px){
-  header{height:38px;font-size:.8rem}
+  :root{--header-height:38px}
+  header{font-size:.8rem}
   header img{width:24px;height:24px}
-  #start{min-height:calc(100dvh - 38px);padding:8px;gap:4vw}
+  #start{padding:8px;gap:4vw}
   #art{width:min(38vw,76dvh)}
   .panel{padding:16px;max-width:370px}
   .pair{margin-top:10px}
