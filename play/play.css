@@ -29,6 +29,7 @@ button:hover:enabled{filter:brightness(1.12)}
 button:active:enabled:not(.card){transform:scale(.97)}
 button:disabled{opacity:.42;cursor:default}
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffc861;outline-offset:3px;z-index:5}
+#start h1:focus,#game:focus,#heading:focus{outline:none}
 svg{width:1.28em;height:1.28em;flex:none}
 #start{min-height:var(--play-height);display:flex;justify-content:center;align-items:center;gap:clamp(20px,5vw,82px);padding:0 0 6vh}
 #art{height:auto;width:min(42vw,71dvh,520px);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 6px 6px #0004)}
@@ -38,7 +39,7 @@ h1,h2{margin:0 0 24px;font-size:clamp(2rem,4vw,2.7rem);font-weight:850;letter-sp
 .primary{color:var(--onPrimary);background:var(--primary);width:100%;font-size:1.22rem;min-height:56px}
 .pair{gap:12px;margin-top:14px}
 .pair button{flex:1;min-width:0;padding-inline:8px;overflow-wrap:anywhere;line-height:1.15;min-height:50px}
-.dark .pair button:not(.primary),.dark .secondary{color:#ffffffe6}
+.dark .pair button:not(.primary,.danger),.dark .secondary{color:#ffffffe6}
 .pair .primary{font-size:1rem}
 dialog{max-width:calc(100% - 24px);max-height:92dvh}
 dialog::backdrop{background:#0007;backdrop-filter:blur(3px)}
@@ -46,6 +47,11 @@ dialog h2{font-size:1.8rem;margin-bottom:16px}
 dialog p{line-height:1.42;margin:10px 0}
 dialog>button{width:100%;margin-top:16px}
 dialog .danger{color:#c92732;background:#fbe2e4}
+.results{width:100%;border-collapse:collapse;text-align:end;font-variant-numeric:tabular-nums}
+.results :is(th,td){padding:9px 0;border-bottom:1px solid var(--soft);overflow-wrap:anywhere}
+.results th[scope=row]{text-align:start;font-weight:550;width:48%}
+.results th[scope=col]{font-size:.875rem;opacity:.8;width:26%}
+.results td{font-weight:750}
 .setting{justify-content:space-between;gap:12px;min-height:44px;text-align:start;padding:9px 0;border-bottom:1px solid var(--soft);font-weight:550}
 .setting b{font-variant-numeric:tabular-nums}
 input[type=checkbox]{appearance:none;flex:none;width:46px;height:28px;border-radius:16px;background:#8887;position:relative;margin:0}
@@ -182,7 +188,7 @@ body:has(#game.mobile.tight-cover:not([hidden])) #help::before{
 }
 .mobile.tight-cover #board{position:absolute;top:-30px;left:0}
 /* Native mobile toolbar metrics are in CSS pixels, one per app point. */
-.mobile #tools{min-height:0;padding:0;gap:var(--tool-gap)}
+.mobile #tools{position:relative;z-index:1;min-height:0;padding:0;gap:var(--tool-gap)}
 .mobile #clock{
   font-size:var(--tool-timer);line-height:var(--tool-line);font-weight:600;
   margin:0;white-space:nowrap;font-variant-numeric:tabular-nums
@@ -245,7 +251,8 @@ dialog.win[open]{
 .win .pips .suit{width:21px;height:21px}
 .win .pips .suit:nth-child(even){color:#d11f1f}
 .dark .win .pips .suit:nth-child(even){color:#f51f57}
-.win h2{margin:0;font-size:34px;line-height:41px;letter-spacing:-.02em;outline:none}
+.win h2{margin:0;font-size:34px;line-height:41px;letter-spacing:-.02em}
+.win .undos{font-size:15px;font-weight:600;line-height:18px;opacity:.75;font-variant-numeric:tabular-nums}
 .win .scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px;width:100%;position:relative}
 .win .scores::after{content:"";position:absolute;inset:0 auto 0 50%;width:1px;background:currentColor;opacity:.18}
 .win .metric{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:15px;font-weight:600;line-height:18px}

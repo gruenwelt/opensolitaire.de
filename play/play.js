@@ -1,6 +1,6 @@
 import {isFoldable, mobileControls, mobileLayout, tableauDepth} from './mobile-layout.js?v=8'
 import {deal, stock, waste, shuffle, tap, move, won, rank, suit, red, hint, finishPlan} from './klondike.js'
-import strings from './strings.js?v=10'
+import strings from './strings.js?v=11'
 import {bestScores,winBests} from './records.js'
 import {playEffect,silence} from './effects.js'
 
@@ -73,6 +73,7 @@ function sound(name) {
 }
 const records = read('stats', [])
 let game, past = [], auto = [], drag, hintTimer, elapsed = 0, since = null
+let undos = 0
 const elapsedMs = () => elapsed + (since === null ? 0 : performance.now() - since)
 const format = seconds => Math.floor(seconds/60) + ':' + String(seconds%60).padStart(2,'0')
 function updateTime() { clock.textContent = format(Math.floor(elapsedMs()/1000)) }
@@ -81,7 +82,7 @@ function resume() {
   if (since === null && game && !won(game) && !document.hidden && !dialog.open) since = performance.now()
 }
 function save() {
-  if (game) write('game', won(game) ? null : {game, past:past.slice(-100), elapsed:elapsedMs()})
+  if (game) write('game', won(game) ? null : {game, past:past.slice(-100), elapsed:elapsedMs(), undos})
 }
 function applyTheme() {
   document.documentElement.classList.toggle('dark',prefs.dark)
@@ -112,11 +113,13 @@ function start(saved) {
   if (game && game.moves && !won(game)) record(false)
   game = saved?.game ?? deal(prefs.winnable)
   past = saved?.past ?? []
+  undos = Number.isSafeInteger(saved?.undos) && saved.undos > 0 ? saved.undos : 0
   auto = []
   elapsed = saved?.elapsed ?? 0
   since = null
   $('#start').hidden = true
   $('#game').hidden = false
+  focusScreen()
   resume()
   render()
   save()
@@ -124,13 +127,22 @@ function start(saved) {
 function button(label, action, style='') {
   return '<button class="'+style+'" data-action="'+action+'">'+t(label)+'</button>'
 }
+function focusScreen() {
+  const screen = $('#game').hidden ? $('#start h1') : $('#game')
+  screen.focus({preventScroll:true})
+}
 function show(title, html) {
   pause()
   const win = title === 'You won!'
   dialog.classList.toggle('win',win)
-  const heading = win ? winSuits+'<h2 id="heading" tabindex="-1" autofocus>' : '<h2 id="heading">'
-  dialog.innerHTML = heading+t(title)+'</h2>'+html
-  if (!dialog.open) dialog.showModal()
+  dialog.innerHTML = (win ? winSuits : '')+'<h2 id="heading" tabindex="-1" autofocus>'+t(title)+'</h2>'+html
+  // Restore focus to a neutral element on dismissal. Replacing an open
+  // dialog's contents (e.g. Stats → Clear history) also needs a focus target.
+  if (!dialog.open) {
+    focusScreen()
+    dialog.showModal()
+  }
+  $('#heading').focus({preventScroll:true})
   dialog.scrollTop = 0
 }
 const trophy = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h12v2h5v2c0 5-2.6 8-7 8.5a7 7 0 0 1-2.6 1.7V19H17a2 2 0 0 1 2 2v1H5v-1a2 2 0 0 1 2-2h3.6v-2.8A7 7 0 0 1 8 14.5C3.6 14 1 11 1 6V4h5zm0 4H3c0 3 1.2 5 3.8 6A24 24 0 0 1 6 6zm12 0c0 2-.3 4.5-.8 6C19.8 11 21 9 21 6z"/></svg>'
@@ -143,7 +155,8 @@ function showWin({result,bests}) {
   const scores = metric('Time',format(result.seconds),bests.time) + metric('Steps',result.moves,bests.steps)
   const chart = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="1" y="10" width="6" height="12" rx="1.5"/><rect x="9" y="6" width="6" height="16" rx="1.5"/><rect x="17" y="2" width="6" height="20" rx="1.5"/></svg>'
   const actions = '<button data-action="stats">'+chart+t('Stats')+'</button>'+button('New','deal','primary')
-  show('You won!', '<div class="scores">'+scores+'</div><div class="pair">'+actions+'</div>')
+  const detail = undos ? '<div class="undos">'+t('Undos')+' <bdi>'+undos+'</bdi></div>' : ''
+  show('You won!', '<div class="scores">'+scores+'</div>'+detail+'<div class="pair">'+actions+'</div>')
 }
 
 function stats() {
@@ -151,16 +164,22 @@ function stats() {
   let streak = 0, best = 0
   for (const r of records) { streak = r.won ? streak+1 : 0; best = Math.max(best,streak) }
   const {lifetime,today} = bestScores(wins)
-  const fastest = seconds => Number.isFinite(seconds) ? format(seconds) : '—'
+  function scoreRow(label,score) {
+    const time = Number.isFinite(score?.seconds) ? format(score.seconds) : '—'
+    const steps = Number.isFinite(score?.moves) && score.moves > 0 ? score.moves : '—'
+    return '<tr><th scope="row">'+t(label)+'</th><td><bdi>'+time+'</bdi></td><td>'+steps+'</td></tr>'
+  }
+  const scores = '<table class="results"><thead><tr><td></td><th scope="col">'+t('Time')+
+    '</th><th scope="col">'+t('Steps')+'</th></tr></thead><tbody>'+
+    scoreRow('Last game',records.at(-1))+scoreRow("Today's best",today)+scoreRow('Lifetime best',lifetime)+
+    '</tbody></table>'
   const rows = [
     ['Played',records.length],['Won',wins.length],
     ['Win rate',records.length ? Math.floor(100*wins.length/records.length)+'%' : '—'],
-    ['Current streak',streak],['Best streak',best],
-    ["Today's best",fastest(today.seconds)],
-    ['Lifetime best',fastest(lifetime.seconds)],['Steps',Number.isFinite(lifetime.moves) ? lifetime.moves : '—']
+    ['Current streak',streak],['Best streak',best]
   ]
-  show('Stats',rows.map(([k,v])=>'<div class="setting">'+t(k)+'<b>'+v+'</b></div>').join('')+
-    (records.length ? button('Clear history','clear','danger') : '')+button('Done','close','primary'))
+  show('Stats',scores+rows.map(([k,v])=>'<div class="setting">'+t(k)+'<b>'+v+'</b></div>').join('')+
+    button('Done','close','primary')+(records.length ? button('Clear history','clear','danger') : ''))
 }
 function settings() {
   const controls = [['winnable','Winnable deals'],['dark','Dark mode'],['left','Left-handed layout'],['sound','Sounds']]
@@ -178,6 +197,7 @@ dialog.onchange = ({target}) => {
   applyTheme()
 }
 dialog.onclose = () => {
+  if (dialog.open) return
   if (game && won(game)) {
     game = null
     $('[data-action=resume]')?.remove()
@@ -186,28 +206,42 @@ dialog.onclose = () => {
     play.removeAttribute('style')
     $('#start').hidden = false
     $('#game').hidden = true
+    focusScreen()
   }
   resume()
 }
 const suitRow = '<div class="pips" aria-hidden="true">♠ <span>♥</span> ♣ <span>♦</span></div>'
-function confirmChoice(title, note, yes, action) {
-  show(title, (note?'<p>'+t(note)+'</p>':'')+'<div class="pair">'+button('Back','close')+button(yes,action,'primary')+'</div>')
-  if (action === 'deal') dialog.insertAdjacentHTML('afterbegin',suitRow)
+dialog.oncancel = event => {
+  if (dialog.querySelector('[data-action=erase]')) {
+    event.preventDefault()
+    stats()
+  }
 }
 document.addEventListener('click', e => {
   const action = e.target.closest('[data-action]')?.dataset.action
   if (!action) return
   if (action === 'settings') return settings()
   if (action === 'stats') return stats()
-  if (action === 'new' || (action === 'deal' && !dialog.open && !game && read('game',null)?.game))
-    return confirmChoice('New game?', 'Dealing will exit the current game.', 'Continue','deal')
-  if (action === 'clear') return confirmChoice('Clear history','','Clear history','erase')
+  if (action === 'new' || (action === 'deal' && !dialog.open && !game && read('game',null)?.game)) {
+    show('New game?', '<p>'+t('Dealing will exit the current game.')+'</p><div class="pair">'+
+      button('Back','close')+button('Continue','deal','primary')+'</div>')
+    return dialog.insertAdjacentHTML('afterbegin',suitRow)
+  }
+  if (action === 'clear') return show('Clear history','<div class="pair">'+
+    button('Back','stats')+button('Clear history','erase','danger')+'</div>')
   if (action === 'erase') { records.length = 0; write('stats',records); return stats() }
   if (dialog.open) dialog.close()
   if (action === 'deal') start()
   if (action === 'resume') start(read('game',null))
   if (action === 'hint') markHint()
-  if (action === 'undo' && past.length) { auto = []; game = past.pop(); sound('card'); render(); save() }
+  if (action === 'undo' && past.length && game && !won(game)) {
+    auto = []
+    game = past.pop()
+    undos++
+    sound('card')
+    render()
+    save()
+  }
 })
 
 const pips = ['♠','♥','♦','♣'], suits = ['Spades','Hearts','Diamonds','Clubs']
@@ -277,7 +311,7 @@ function render() {
   updateTime()
   if (!game) return
   const focus = document.activeElement.closest('#board button')
-  const wasFocused = focus?.parentNode.dataset.pile
+  const focusedPile = focus?.parentNode.dataset.pile
   if (table.hidden) return
   const mobile = mobileScreen.matches
   table.classList.toggle('mobile',mobile)
@@ -348,7 +382,14 @@ function render() {
   top.forEach((i,x)=>pile(i,x,0))
   for(let x=0;x<7;x++) pile(prefs.left?6-x:x,x,row)
   $('[data-action=undo]').disabled = !past.length || won(game)
-  if (wasFocused) $('[data-pile="'+wasFocused+'"] button:last-child')?.focus({preventScroll:true})
+  if (focus) {
+    // Preserve a deliberate keyboard focus, never transfer it to a newly exposed card.
+    const same = $('[data-pile="'+focusedPile+'"] button[data-index="'+focus.dataset.index+'"]')
+    const stillDrawing = +focusedPile === stock && focus.matches('.back') && same?.matches('.back')
+    if (stillDrawing || same?.getAttribute('aria-label') === focus.getAttribute('aria-label')) {
+      same.focus({preventScroll:true})
+    }
+  }
 }
 function clearHint() {
   clearTimeout(hintTimer)

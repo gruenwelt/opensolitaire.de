@@ -26,5 +26,5 @@ test('the local day rolls over at midnight',()=>{
 })
 test('every language has result labels and the sound setting',()=>{
   for (const [code,t] of Object.entries(strings))
-    for (const label of ['Time','Steps',daily,lifetime,'Sounds']) assert.ok(t[label],code+' '+label)
+    for (const label of ['Time','Steps','Undos','Last game',daily,lifetime,'Sounds']) assert.ok(t[label],code+' '+label)
 })
