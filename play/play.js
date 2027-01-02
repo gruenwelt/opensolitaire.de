@@ -1,4 +1,4 @@
-import {isFoldable, mobileLayout, tableauDepth} from './mobile-layout.js'
+import {isFoldable, mobileControls, mobileLayout, tableauDepth} from './mobile-layout.js?v=8'
 import {deal, stock, waste, shuffle, tap, move, won, rank, suit, red, hint, finishPlan} from './klondike.js'
 import strings from './strings.js'
 
@@ -213,10 +213,11 @@ function mobileGeometry() {
   // Narrow split views may have less space than the app's usual outer pads.
   table.style.setProperty('--grid-left',Math.max(0,Math.min(boardLeft,w-gridWidth))+'px')
   table.style.setProperty('--bar-top',(8 + topSpace)+'px')
-  if (wide) {
-    // Keep the side buttons in the space beside the grid, clear of the camera.
-    const space = prefs.left ? w - boardLeft - gridWidth - trailing : boardLeft - leading
-    table.style.setProperty('--rail-width',Math.min(108,space)+'px')
+  const controls = mobileControls(layout, {w,h,phone,left:prefs.left,leading,trailing,top:inset('top')})
+  table.classList.toggle('minimal', !!controls.minimal)
+  table.classList.toggle('near-nav', wide && controls.y < 38)
+  for (const [key,value] of Object.entries(controls)) {
+    if (typeof value === 'number') table.style.setProperty('--tool-'+key,value+'px')
   }
   return {...layout,offset:0, availableHeight:h}
 }

@@ -168,23 +168,46 @@ body:has(#game.mobile.tight-cover:not([hidden])) #help::before{
   content:"?";font-size:1rem;border:1px solid;border-radius:50%;width:22px;line-height:22px;text-align:center
 }
 .mobile.tight-cover #board{position:absolute;top:-30px;left:0}
-.mobile:not(.above) #tools{position:absolute;top:0;left:var(--safe-left);width:var(--rail-width)}
-.mobile.left:not(.above) #tools{left:auto;right:var(--safe-right)}
-.mobile:not(.above) #tools button{max-width:100%}
-@media(max-height:310px){
-  #game.mobile:not(.above){--button:clamp(32px,(var(--play-height) - 40px) / 5,42px)}
-  .mobile:not(.above) #tools{gap:2px}
+/* Native mobile toolbar metrics are in CSS pixels, one per app point. */
+.mobile #tools{min-height:0;padding:0;gap:var(--tool-gap)}
+.mobile #clock{
+  font-size:var(--tool-timer);line-height:var(--tool-line);font-weight:600;
+  margin:0;white-space:nowrap;font-variant-numeric:tabular-nums
 }
+.mobile #tools button{
+  flex:none;width:var(--tool-size);height:var(--tool-size);min-height:0
+}
+.mobile #tools button svg{width:var(--tool-icon);height:var(--tool-icon)}
+.mobile #tools button[data-action=new] svg{width:var(--tool-newIcon);height:var(--tool-newIcon)}
+.mobile:not(.above) #tools{
+  position:absolute;top:calc(var(--tool-y) - var(--header-height));left:var(--tool-edge);
+  width:var(--tool-rail)
+}
+.mobile.left:not(.above) #tools{left:auto;right:var(--tool-edge)}
+.mobile:not(.above) #clock{margin-bottom:calc(var(--tool-timerGap) - var(--tool-gap))}
+/* New has a full-column hit area around the same circular icon. */
+.mobile:not(.above) #tools button[data-action=new]{
+  width:var(--tool-newWidth);height:var(--tool-newHeight);border:none;background:none
+}
+.mobile:not(.above) #tools button[data-action=new]::before{
+  content:"";position:absolute;box-sizing:border-box;width:var(--tool-size);height:var(--tool-size);
+  background:#ffffff2e;border:1px solid #ffffff38;border-radius:50%
+}
+/* In short windows keep the website links beside the timer. */
+body:has(#game.mobile.near-nav:not(.left,[hidden])) header{padding-left:120px}
+body:has(#game.mobile.near-nav.left:not([hidden])) header{padding-right:120px}
 
-#game.mobile.above{--button:clamp(44px,12vw,56px);padding-top:max(0px,var(--bar-top) - var(--header-height))}
+#game.mobile.above{padding-top:max(0px,var(--bar-top) - var(--header-height))}
 .mobile.above #tools{
-  width:var(--grid-width);margin:0 0 8px var(--grid-left);min-height:0;padding:0;
-  flex-direction:row-reverse;gap:clamp(0px,4vw - 12px,10px)
+  width:calc(var(--grid-width) - var(--tool-inset));margin:0 0 8px var(--grid-left);
+  flex-direction:row-reverse
 }
 .mobile.above.left #tools{flex-direction:row}
-.mobile.above #clock{order:1;margin:0 auto 0 0;font-size:clamp(1.1rem,5vw,1.65rem)}
+.mobile.above #clock{order:1;margin-right:auto}
 .mobile.above.left #clock{margin:0 0 0 auto}
-.mobile.above #tools button{min-width:0}
+.mobile.above #tools button[data-action=new]{margin-left:4px}
+.mobile.above.left #tools button[data-action=new]{margin:0 5px 0 0}
+.mobile.above.minimal #tools button[data-action=stats]{display:none}
 #game.mobile.above #tools button span{top:calc(100% + 6px);left:50%;right:auto;transform:translateX(-50%)}
 #game.mobile.above #tools button:first-of-type span{left:auto;right:0;transform:none}
 #game.mobile.above.left #tools button:first-of-type span{left:0;right:auto}

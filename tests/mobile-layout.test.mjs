@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mobileLayout, tableauDepth} from '../play/mobile-layout.js'
+import {mobileControls, mobileLayout, tableauDepth} from '../play/mobile-layout.js'
 
 const near = (a,b) => assert.ok(Math.abs(a-b) < .00001, a+' != '+b)
 
@@ -42,4 +42,39 @@ test('at the minimum card width the app compresses the face-up offsets',()=>{
   near(m.width,24)
   near(m.fan,7.045297)
   near(m.hiddenFan,3.48)
+})
+
+function controls(w,h,options={}) {
+  const screen={w,h,currentDepth:1.6,...options}
+  return mobileControls(mobileLayout(screen),screen)
+}
+
+test('phone portrait uses adjacent icon targets and a semibold title3 timer',()=>{
+  const c=controls(390,844)
+  assert.deepEqual([c.size,c.icon,c.newIcon,c.timer,c.line,c.gap],[44,17,17,20,24,0])
+  assert.equal(c.minimal,false)
+  assert.equal(controls(280,640).minimal,true)
+  near(controls(466,678,{trailing:118}).inset,72.22)
+})
+
+test('phone landscape centers the group and adjusts only the timer gap on shorter phones',()=>{
+  for (const left of [false,true]) {
+    const c=controls(844,390,{left})
+    assert.deepEqual([c.edge,c.newWidth,c.newHeight,c.size,c.gap,c.timerGap,c.y],[8,108,48,44,10,38,35])
+    assert.equal(controls(568,320,{left}).timerGap,20)
+  }
+})
+
+test('Duo cover and inner landscape use their own timer clearances',()=>{
+  const cover=controls(678,466)
+  assert.deepEqual([cover.y,cover.timerGap,cover.newWidth,cover.newHeight],[122,38,44,44])
+  const inner=controls(951,669,{trailing:84})
+  assert.deepEqual([inner.y,inner.rail,inner.timerGap],[247,72,56])
+})
+
+test('regular tablet controls use the larger timer and icon sizes',()=>{
+  const row=controls(820,1180,{phone:false})
+  assert.deepEqual([row.timer,row.size,row.icon,row.newIcon,row.gap],[34,50,27,25,10])
+  const side=controls(1180,820,{phone:false})
+  assert.deepEqual([side.newHeight,side.gap,side.timerGap],[58,14,38])
 })

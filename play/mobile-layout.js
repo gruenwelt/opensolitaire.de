@@ -56,3 +56,49 @@ export function mobileLayout({w, h, viewportHeight = h, currentDepth, phone = tr
   return {width, height, fan, hiddenFan:height * hiddenStep, gap:width * .05,
           row:height + 8, gridWidth, boardLeft, topSpace, wide, cover, inner}
 }
+
+// GameView.topBar, sideColumn and coverLayout, using the icon version of New.
+// The timer's rounded title3 and largeTitle fonts have 24 and 41 point lines.
+export function mobileControls(layout, {w,h,phone=true,left=false,leading=0,trailing=0,top=0}) {
+  const {wide,cover,inner,boardLeft,gridWidth} = layout
+  const tablet = !phone && w >= 600
+  const size = tablet ? 50 : 44
+  const line = tablet ? 41 : 24
+  const metrics = {
+    size, line, icon:tablet ? 27 : 17, newIcon:tablet ? 25 : 17, timer:tablet ? 34 : 20
+  }
+  if (!wide) {
+    // Drop the status-column clearance first, then use the app's minimal row.
+    const inset = (inner || cover) && h > w*1.25
+      ? Math.max(0, Math.min(trailing-16, gridWidth-314)) : 0
+    return {...metrics, gap:tablet ? 10 : 0, inset, minimal:gridWidth-inset < 286}
+  }
+
+  const safe = left ? trailing : leading
+  const space = (left ? w-boardLeft-gridWidth : boardLeft) - safe
+  const rail = cover ? space : Math.min(space, inner ? 72 : 108)
+  const edge = safe + (cover ? 0 : Math.min(8, Math.max(0,space-rail)))
+  const newHeight = cover ? size : tablet ? 58 : 48
+  let gap = tablet ? 14 : 10
+  let timerGap = Math.max(8, Math.min(38, h-10-(tablet ? 358 : 290)))
+  const group = line + newHeight + 4*(size+gap)
+  let y = 8 + (h-10-group-timerGap)/2
+  if (cover) {
+    timerGap = 38
+    y = 8+76+38
+  } else if (inner) {
+    const gutter = Math.max(trailing,w*.07)
+    y = Math.max(top,2*gutter+15)+64
+    timerGap = Math.max(46,h-y-78-group)
+  }
+
+  // Browser chrome can leave less height than the native minimum. Spend
+  // spare space and gaps before reducing the hit areas on very short screens.
+  const room = h-2
+  y = Math.max(0,Math.min(y,room-group-timerGap))
+  timerGap = Math.max(0,Math.min(timerGap,room-group))
+  gap = Math.max(0,Math.min(gap,(room-line-newHeight-4*size)/4))
+  const shrink = Math.max(0,(line+newHeight+4*size-room)/5)
+  return {...metrics, size:size-shrink, newHeight:newHeight-shrink, newWidth:cover ? size-shrink : rail,
+          gap, timerGap, y, rail, edge}
+}

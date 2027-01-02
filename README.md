@@ -12,6 +12,8 @@ Run a local server with `python3 -m http.server 8000` and open `http://localhost
 
 Each launch selects one illustration. The browser requests one of two WebP sizes, 528 or 704 pixels, based on the displayed width and pixel density. The original PNGs remain in the native project. The homepage defers the dark Duo screens until the visitor chooses dark mode.
 
-On desktop and in mobile landscape, the timer and controls sit opposite the stock. The timer lines up with the top of the cards and the buttons stack at the bottom in the order New, Undo, Hint, Stats and Settings. In mobile portrait the toolbar runs above the cards, with New above the stock and the timer at the other end. Left-handed mode mirrors both layouts. Hover over an icon or focus it with the keyboard to see its label.
+On desktop and in mobile landscape, the timer and controls sit opposite the stock. Mobile landscape follows the app's spacing between the timer and the column of icons. In portrait the toolbar runs above the cards, with New above the stock and the timer at the other end. Left-handed mode mirrors both layouts. Hover over an icon or focus it with the keyboard to see its label.
+
+Mobile controls use the default sizes from the app's `GameView.swift`, with one CSS pixel per app point. New uses the icon version in both orientations. As in the app, portrait toolbars narrower than 286 pixels omit Stats. Very short landscape windows reduce spacing first to keep the controls within reach.
 
 Mobile card geometry follows the app's `BoardLayout.swift`. The browser uses the available viewport and safe-area insets, with the display aspect ratio used to identify foldable screens. The board reserves seven extra face-up steps before shrinking. The reference values in `tests/mobile-layout.test.mjs` come from the Swift implementation.
