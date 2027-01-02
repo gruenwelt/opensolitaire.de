@@ -233,3 +233,49 @@ div.card.back{display:grid;place-items:center}
   #start{padding-bottom:10px;gap:6px}
   #art{width:min(70vw,39dvh)}
 }
+
+/* GameView's win card: suits, title, two independent results and actions. */
+dialog.win[open]{
+  --win-gap:13px;--action-gap:12px;--action-pad:11px 16px;--action-font:17px;
+  display:flex;flex-direction:column;align-items:center;gap:var(--win-gap);
+  width:min(360px,100% - 48px);max-width:calc(100% - 24px);max-height:calc(100dvh - 16px);
+  padding:25px 29px
+}
+.win .pips{display:flex;align-items:center;gap:10px;height:31px;margin:0;direction:ltr}
+.win .pips .suit{width:21px;height:21px}
+.win .pips .suit:nth-child(even){color:#d11f1f}
+.dark .win .pips .suit:nth-child(even){color:#f51f57}
+.win h2{margin:0;font-size:34px;line-height:41px;letter-spacing:-.02em;outline:none}
+.win .scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px;width:100%;position:relative}
+.win .scores::after{content:"";position:absolute;inset:0 auto 0 50%;width:1px;background:currentColor;opacity:.18}
+.win .metric{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:15px;font-weight:600;line-height:18px}
+.win .metric>span:first-child{opacity:.75}
+.win strong{font-size:27px;font-weight:700;line-height:32px;font-variant-numeric:tabular-nums}
+.win .best{
+  display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:4px 8px;
+  font-size:13px;line-height:16px;text-wrap:balance;overflow-wrap:anywhere;border-radius:20px;
+  color:var(--text);background:var(--soft)
+}
+.win .best svg{width:13px;height:13px}
+.win .pair{justify-content:center;max-width:100%;gap:var(--action-gap);margin:4px 0 0}
+.win .pair button{
+  flex:0 1 auto;width:auto;min-height:44px;padding:var(--action-pad);
+  font-size:var(--action-font);line-height:1.2;font-weight:500;overflow-wrap:normal
+}
+.win .pair svg{width:1.15em;height:1.15em}
+@media(min-width:550px),(min-aspect-ratio:5/4){
+  dialog.win[open]{
+    --win-gap:16px;--action-gap:16px;--action-pad:12px 22px;--action-font:20px;
+    width:min(410px,100% - 48px)
+  }
+}
+@media(max-width:374px){
+  dialog.win[open]{width:calc(100% - 24px);padding-inline:15px;--action-pad:11px 12px}
+  .win .best{padding-inline:6px;font-size:12px}
+}
+@media(max-height:359px){
+  dialog.win[open]{--win-gap:8px;padding-block:13px}
+  .win .pips{height:26px}
+  .win .metric{gap:2px}
+  .win strong{font-size:23px;line-height:28px}
+}

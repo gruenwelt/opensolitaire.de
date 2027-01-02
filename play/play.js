@@ -1,6 +1,8 @@
 import {isFoldable, mobileControls, mobileLayout, tableauDepth} from './mobile-layout.js?v=8'
 import {deal, stock, waste, shuffle, tap, move, won, rank, suit, red, hint, finishPlan} from './klondike.js'
-import strings from './strings.js'
+import strings from './strings.js?v=10'
+import {bestScores,winBests} from './records.js'
+import {playEffect,silence} from './effects.js'
 
 const $ = selector => document.querySelector(selector)
 const board = $('#board'), dialog = $('dialog'), clock = $('#clock')
@@ -65,6 +67,10 @@ const backs = {
   Lattice:['#0d6b6b','#053040','♣'], Pinstripe:['#1f2e66','#0a0f2e','♠']
 }
 const prefs = read('prefs', {dark:false,left:false,winnable:false,back:'Classic'})
+prefs.sound ??= true
+function sound(name) {
+  if (prefs.sound) playEffect(name)
+}
 const records = read('stats', [])
 let game, past = [], auto = [], drag, hintTimer, elapsed = 0, since = null
 const elapsedMs = () => elapsed + (since === null ? 0 : performance.now() - since)
@@ -89,8 +95,11 @@ function applyTheme() {
   if (game) render()
 }
 function record(success) {
-  records.push({won:success, seconds:Math.floor(elapsedMs()/1000), moves:game.moves, date:Date.now()})
+  const result = {won:success, seconds:Math.floor(elapsedMs()/1000), moves:game.moves, date:Date.now()}
+  const bests = success ? winBests(result,records) : null
+  records.push(result)
   write('stats', records)
+  return {result,bests}
 }
 function start(saved) {
   if (!game && !saved) {
@@ -117,34 +126,54 @@ function button(label, action, style='') {
 }
 function show(title, html) {
   pause()
-  dialog.innerHTML = '<h2 id="heading">'+t(title)+'</h2>'+html
+  const win = title === 'You won!'
+  dialog.classList.toggle('win',win)
+  const heading = win ? winSuits+'<h2 id="heading" tabindex="-1" autofocus>' : '<h2 id="heading">'
+  dialog.innerHTML = heading+t(title)+'</h2>'+html
   if (!dialog.open) dialog.showModal()
   dialog.scrollTop = 0
 }
+const trophy = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h12v2h5v2c0 5-2.6 8-7 8.5a7 7 0 0 1-2.6 1.7V19H17a2 2 0 0 1 2 2v1H5v-1a2 2 0 0 1 2-2h3.6v-2.8A7 7 0 0 1 8 14.5C3.6 14 1 11 1 6V4h5zm0 4H3c0 3 1.2 5 3.8 6A24 24 0 0 1 6 6zm12 0c0 2-.3 4.5-.8 6C19.8 11 21 9 21 6z"/></svg>'
+
+function showWin({result,bests}) {
+  function metric(label,value,best) {
+    const badge = best ? '<span class="best">'+trophy+'<span>'+t(best)+'</span></span>' : ''
+    return '<div class="metric"><span>'+t(label)+'</span><strong dir="ltr">'+value+'</strong>'+badge+'</div>'
+  }
+  const scores = metric('Time',format(result.seconds),bests.time) + metric('Steps',result.moves,bests.steps)
+  const chart = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="1" y="10" width="6" height="12" rx="1.5"/><rect x="9" y="6" width="6" height="16" rx="1.5"/><rect x="17" y="2" width="6" height="20" rx="1.5"/></svg>'
+  const actions = '<button data-action="stats">'+chart+t('Stats')+'</button>'+button('New','deal','primary')
+  show('You won!', '<div class="scores">'+scores+'</div><div class="pair">'+actions+'</div>')
+}
+
 function stats() {
   const wins = records.filter(r=>r.won)
   let streak = 0, best = 0
   for (const r of records) { streak = r.won ? streak+1 : 0; best = Math.max(best,streak) }
-  const today = new Date().toDateString()
-  const fastest = games => games.length ? format(games.reduce((n,r)=>Math.min(n,r.seconds),Infinity)) : '—'
+  const {lifetime,today} = bestScores(wins)
+  const fastest = seconds => Number.isFinite(seconds) ? format(seconds) : '—'
   const rows = [
     ['Played',records.length],['Won',wins.length],
     ['Win rate',records.length ? Math.floor(100*wins.length/records.length)+'%' : '—'],
     ['Current streak',streak],['Best streak',best],
-    ["Today's best",fastest(wins.filter(r=>new Date(r.date).toDateString()===today))],
-    ['Lifetime best',fastest(wins)],['Steps',wins.length ? wins.reduce((n,r)=>Math.min(n,r.moves),Infinity) : '—']
+    ["Today's best",fastest(today.seconds)],
+    ['Lifetime best',fastest(lifetime.seconds)],['Steps',Number.isFinite(lifetime.moves) ? lifetime.moves : '—']
   ]
   show('Stats',rows.map(([k,v])=>'<div class="setting">'+t(k)+'<b>'+v+'</b></div>').join('')+
     (records.length ? button('Clear history','clear','danger') : '')+button('Done','close','primary'))
 }
 function settings() {
-  const controls = [['winnable','Winnable deals'],['dark','Dark mode'],['left','Left-handed layout']]
+  const controls = [['winnable','Winnable deals'],['dark','Dark mode'],['left','Left-handed layout'],['sound','Sounds']]
   show('Settings',controls.map(([key,label])=>'<label class="setting">'+t(label)+'<input type="checkbox" name="'+key+'" '+(prefs[key]?'checked':'')+'></label>').join('')+
     '<label class="setting">'+t('Card back')+'<select name="back">'+Object.keys(backs).map(name=>'<option value="'+name+'" '+(prefs.back===name?'selected':'')+'>'+t(name)+'</option>').join('')+'</select></label>'+
     '<p>'+t('Browser')+'</p>'+button('Done','close','primary'))
 }
 dialog.onchange = ({target}) => {
   prefs[target.name] = target.type==='checkbox' ? target.checked : target.value
+  if (target.name === 'sound') {
+    if (prefs.sound) sound('card')
+    else silence()
+  }
   write('prefs',prefs)
   applyTheme()
 }
@@ -178,7 +207,7 @@ document.addEventListener('click', e => {
   if (action === 'deal') start()
   if (action === 'resume') start(read('game',null))
   if (action === 'hint') markHint()
-  if (action === 'undo' && past.length) { auto = []; game = past.pop(); render(); save() }
+  if (action === 'undo' && past.length) { auto = []; game = past.pop(); sound('card'); render(); save() }
 })
 
 const pips = ['♠','♥','♦','♣'], suits = ['Spades','Hearts','Diamonds','Clubs']
@@ -189,6 +218,7 @@ const vectorPips = [
   'M14.4 1.1Q16 -1 17.6 1.1L27.8 14.5Q29 16 27.8 17.5L17.6 30.9Q16 33 14.4 30.9L4.2 17.5Q3 16 4.2 14.5Z',
   'M16 1A7.3 7.3 0 0 0 10.4 13A7.3 7.3 0 1 0 14.6 24Q14.2 27 10.7 29.6Q9.2 31.1 11.4 31.1H20.6Q22.8 31.1 21.3 29.6Q17.8 27 17.4 24A7.3 7.3 0 1 0 21.6 13A7.3 7.3 0 0 0 16 1Z'
 ].map(path => '<svg class="suit" aria-hidden="true" focusable="false" viewBox="0 0 32 32" fill="currentColor"><path d="'+path+'"/></svg>')
+const winSuits = '<div class="pips" aria-hidden="true">'+[0,1,3,2].map(i=>vectorPips[i]).join('')+'</div>'
 const values = ['','A','2','3','4','5','6','7','8','9','10','J','Q','K']
 const nameOf = c => {
   const r = rank(c), value = t(({1:'Ace',11:'Jack',12:'Queen',13:'King'})[r] || values[r])
@@ -339,6 +369,7 @@ function apply(step, origin) {
   if (!step || !game || won(game) || auto.length) return
   const before = structuredClone(game)
   if (!move(game,step)) return
+  sound(step[0]===stock ? 'draw' : step[2]>=7 ? 'foundation' : 'card')
   past.push(before)
   auto = finishPlan(game)
   advance()
@@ -358,8 +389,8 @@ function advance() {
   save()
   if (won(game)) {
     pause()
-    record(true)
-    show('You won!', suitRow+'<p>'+t('Time %@').replace('%@',clock.textContent)+' · '+t('Steps')+' '+game.moves+'</p><div class="pair">'+button('Stats','stats')+button('New game','deal','primary')+'</div>')
+    showWin(record(true))
+    sound('win')
     return
   }
   if (auto.length) {
@@ -370,6 +401,7 @@ function advance() {
         past.push(structuredClone(game))
         move(game,plan.shift())
       } while (plan.length && plan[0][0] === stock)
+      if (!won(game)) sound('foundation')
       advance()
     },matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 55)
   }
@@ -439,9 +471,9 @@ document.addEventListener('keydown', e => {
 })
 window.addEventListener('resize',()=>{cancelDrag();render()})
 document.addEventListener('visibilitychange',()=>{
-  if (document.hidden) { pause(); save() } else resume()
+  if (document.hidden) { silence(); pause(); save() } else resume()
 })
-window.addEventListener('pagehide',()=>{pause();save()})
+window.addEventListener('pagehide',()=>{silence();pause();save()})
 window.addEventListener('pageshow',resume)
 setInterval(updateTime,500)
 applyTheme()

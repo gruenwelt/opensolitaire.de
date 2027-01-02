@@ -4,6 +4,10 @@
 
 The first navigation link opens the browser game in the selected language. Tap a card for an automatic move or drag a card or run to a legal destination. Tab and Enter activate controls. D draws, H highlights a move and U undoes it. Settings includes winnable deals, left-handed layout, dark mode and eight card backs.
 
+The win screen shows time and steps separately. Each earns a trophy for a new lifetime best or a new best for the local day. Lifetime takes priority and ties with today's best don't earn a trophy. Only previous wins count.
+
+Card, draw, foundation and victory sounds are synthesized in the browser. **Settings → Sounds** is on by default and remembers your choice.
+
 The game stores the latest deal, recent undo history, settings, illustration order and scores in this browser’s local storage. Browser play is independent of the [native app](https://github.com/gruenwelt/open-solitaire) and its optional iCloud sync. The illustrations are WebP versions of the app’s twenty start images.
 
 Run a local server with `python3 -m http.server 8000` and open `http://localhost:8000/`. Run `node --test tests/*.mjs` with Node 24 to check the engine and replay winnable deals.
